@@ -10,6 +10,7 @@ import { OrderService } from '../../../core/services/order.service';
 import { ProductService } from '../../../core/services/product.service';
 import { DashboardSummary } from '../../../core/models/order.model';
 import { InventoryResponseDTO } from '../../../core/models/misc.model';
+import { NotificationStore } from '../../notifications/store/notification.store';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -54,6 +55,11 @@ import { InventoryResponseDTO } from '../../../core/models/misc.model';
           <mat-icon>warning_amber</mat-icon>
           <span class="value">{{ lowStock().length }}</span>
           <span class="label">Low stock alerts</span>
+        </div>
+        <div class="stat-card" [class.warn]="notificationStore.unreadCount() > 0" routerLink="/admin/notifications" style="cursor: pointer;">
+          <mat-icon>notifications</mat-icon>
+          <span class="value">{{ notificationStore.unreadCount() }}</span>
+          <span class="label">Unread notifications</span>
         </div>
       </div>
 
@@ -184,6 +190,7 @@ export class AdminDashboardComponent implements OnInit {
     private orderService: OrderService,
     private productService: ProductService,
     private inventoryService: InventoryService,
+    public notificationStore: NotificationStore,
   ) {}
 
   ngOnInit(): void {
@@ -193,6 +200,7 @@ export class AdminDashboardComponent implements OnInit {
     });
     this.productService.getAll().subscribe((list) => this.productCount.set(list.length));
     this.inventoryService.getAll().subscribe((rows) => this.inventoryRows.set(rows));
+    this.notificationStore.refreshCount();
   }
 
   private shortDate(iso: string): string {

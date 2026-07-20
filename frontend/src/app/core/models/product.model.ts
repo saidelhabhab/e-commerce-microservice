@@ -44,6 +44,7 @@ export interface ProductRequestDTO {
   barcode?: string;
   name: string;
   description?: string;
+
   price?: number;
   oldPrice?: number;
   discount?: number;

@@ -12,6 +12,7 @@ import { OrderService } from '../../core/services/order.service';
 import { ProductService } from '../../core/services/product.service';
 import { CartItemDTO } from '../../core/models/cart.model';
 import { ProductResponseDTO } from '../../core/models/product.model';
+import { NotificationStore } from '../notifications/store/notification.store';
 
 interface EnrichedItem extends CartItemDTO {
   product?: ProductResponseDTO;
@@ -83,6 +84,7 @@ export class CheckoutComponent implements OnInit {
     private orderService: OrderService,
     private snackBar: MatSnackBar,
     private router: Router,
+    private notificationStore: NotificationStore,
   ) {}
 
   ngOnInit(): void {
@@ -109,6 +111,12 @@ export class CheckoutComponent implements OnInit {
     }).subscribe({
       next: (res) => {
         this.snackBar.open('Order placed!', 'Dismiss', { duration: 3000 });
+        // The notification for this order is created asynchronously (order-
+        // service publishes a Kafka event, notification-service consumes it),
+        // so refreshing right here would almost always still show the old
+        // count. A few seconds' delay gives that pipeline time to land; the
+        // navbar's 30s interval will pick it up regardless if this is early.
+        setTimeout(() => this.notificationStore.refreshCount(), 4000);
         this.clearCartThenNavigate(res.data.orderId);
       },
       error: () => this.placing.set(false),

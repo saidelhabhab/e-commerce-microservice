@@ -12,6 +12,8 @@ public class NotificationDTO {
 
     private UUID customerId;
 
+    private String eventType;
+
     private String title;
 
     private String message;
