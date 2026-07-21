@@ -10,7 +10,7 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface InventoryMapper {
 
-    @Mapping(target = "effectiveStock", expression = "java(inventory.getEffectiveStock())")
+     @Mapping(target = "effectiveStock", expression = "java(inventory.getEffectiveStock())")
     InventoryResponseDTO toDto(Inventory inventory);
 
     Inventory toEntity(InventoryRequestDTO dto);

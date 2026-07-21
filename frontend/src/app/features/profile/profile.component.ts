@@ -161,8 +161,8 @@ export class ProfileComponent implements OnInit {
       next: (response) => {
         this.notifications.set(response.data.content);
       }
-    });  
-  }
+    }); 
+   }
 
   save(): void {
     this.saving.set(true);

@@ -1,0 +1,10 @@
+themes/
+└── ecommerce-theme/
+    ├── theme.properties
+    └── email/
+        ├── html/
+        │   ├── email-verification.ftl
+        │   └── password-reset.ftl
+        └── text/
+            ├── email-verification.ftl
+            └── password-reset.ftl

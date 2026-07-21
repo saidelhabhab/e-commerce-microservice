@@ -33,6 +33,20 @@ public class GlobalExceptionHandler {
                 .body(buildError("Invalid image file", ex.getMessage()));
     }
 
+    @ExceptionHandler(ReviewNotFoundException.class)
+    public ResponseEntity<ApiError> handleReviewNotFound(ReviewNotFoundException ex) {
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(buildError("Review not found", ex.getMessage()));
+    }
+
+    @ExceptionHandler(NotPurchasedException.class)
+    public ResponseEntity<ApiError> handleNotPurchased(NotPurchasedException ex) {
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(buildError("Not eligible to review", ex.getMessage()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex) {
         String details = ex.getBindingResult().getFieldErrors().stream()

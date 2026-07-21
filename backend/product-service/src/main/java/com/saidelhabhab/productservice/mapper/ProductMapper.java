@@ -43,6 +43,7 @@ public interface ProductMapper {
 
     @Mapping(target = "mainImage", expression = "java(entity.getMainImage() != null ? entity.getMainImage() : entity.getImagePath())")
     @Mapping(target = "imageUrl", expression = "java(entity.getMainImage() != null ? entity.getMainImage() : entity.getImagePath())")
+    @Mapping(target = "ratingDistribution", ignore = true)
     @Mapping(source = "variants", target = "variants")
     @Mapping(target = "effectivePrice", expression = "java(entity.getEffectivePrice())")
     @Mapping(target = "totalQuantity", expression = "java(entity.getTotalQuantity())")

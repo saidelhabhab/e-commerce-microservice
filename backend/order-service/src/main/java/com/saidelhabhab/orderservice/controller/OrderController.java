@@ -98,6 +98,14 @@ public class OrderController {
         );
     }
 
+    @GetMapping("/verify-purchase/{productId}")
+    public ResponseEntity<ApiResponse<Boolean>> verifyPurchase(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID productId) {
+        UUID customerId = customerResolver.resolve(jwt);
+        boolean purchased = service.hasPurchased(customerId, productId);
+        return ResponseEntity.ok(new ApiResponse<>(true, null, purchased));
+    }
+
     @GetMapping("/admin/summary")
     public ResponseEntity<ApiResponse<com.saidelhabhab.orderservice.dto.DashboardSummaryDTO.Summary>> dashboardSummary(
             @RequestParam(defaultValue = "14") int days

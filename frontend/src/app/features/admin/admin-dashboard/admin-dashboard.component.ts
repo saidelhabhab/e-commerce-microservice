@@ -8,6 +8,7 @@ import { LoadingComponent } from '../../../shared/components/loading/loading.com
 import { InventoryService } from '../../../core/services/inventory.service';
 import { OrderService } from '../../../core/services/order.service';
 import { ProductService } from '../../../core/services/product.service';
+import { ProductResponseDTO } from '../../../core/models/product.model';
 import { DashboardSummary } from '../../../core/models/order.model';
 import { InventoryResponseDTO } from '../../../core/models/misc.model';
 import { NotificationStore } from '../../notifications/store/notification.store';
@@ -61,6 +62,16 @@ import { NotificationStore } from '../../notifications/store/notification.store'
           <span class="value">{{ notificationStore.unreadCount() }}</span>
           <span class="label">Unread notifications</span>
         </div>
+        <div class="stat-card">
+          <mat-icon>star</mat-icon>
+          <span class="value">{{ platformAverageRating() | number: '1.1-1' }}</span>
+          <span class="label">Average rating</span>
+        </div>
+        <div class="stat-card">
+          <mat-icon>rate_review</mat-icon>
+          <span class="value">{{ totalReviews() }}</span>
+          <span class="label">Total reviews</span>
+        </div>
       </div>
 
       <div class="panels">
@@ -103,6 +114,42 @@ import { NotificationStore } from '../../notifications/store/notification.store'
                   <span class="name mono">{{ row.productId.slice(0, 8) }}</span>
                   <span class="spec-chip spec-chip--danger">{{ row.status }}</span>
                   <span class="mono">{{ row.effectiveStock }} left</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="panels">
+        <div class="panel">
+          <h2>Most reviewed products</h2>
+          @if (mostReviewed().length === 0) {
+            <app-empty-state icon="rate_review" title="No reviews yet" description="Reviewed products will show up here."></app-empty-state>
+          } @else {
+            <div class="list">
+              @for (p of mostReviewed(); track p.productId) {
+                <div class="row">
+                  <span class="name">{{ p.name }}</span>
+                  <span class="mono">★ {{ (p.averageRating ?? 0) | number: '1.1-1' }}</span>
+                  <span class="spec-chip">{{ p.ratingCount }} reviews</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="panel">
+          <h2>Lowest rated products</h2>
+          @if (lowestRated().length === 0) {
+            <app-empty-state icon="sentiment_satisfied" title="Nothing to flag" description="No reviewed products are rated low right now."></app-empty-state>
+          } @else {
+            <div class="list">
+              @for (p of lowestRated(); track p.productId) {
+                <div class="row">
+                  <span class="name">{{ p.name }}</span>
+                  <span class="mono">★ {{ (p.averageRating ?? 0) | number: '1.1-1' }}</span>
+                  <span class="spec-chip spec-chip--danger">{{ p.ratingCount }} reviews</span>
                 </div>
               }
             </div>
@@ -172,6 +219,7 @@ export class AdminDashboardComponent implements OnInit {
   readonly loading = signal(true);
   readonly summary = signal<DashboardSummary | null>(null);
   readonly productCount = signal(0);
+  readonly products = signal<ProductResponseDTO[]>([]);
   readonly inventoryRows = signal<InventoryResponseDTO[]>([]);
 
   readonly lowStock = computed(() =>
@@ -186,6 +234,31 @@ export class AdminDashboardComponent implements OnInit {
     (this.summary()?.dailySeries ?? []).map((d) => ({ label: this.shortDate(d.date), value: d.orders })),
   );
 
+  private readonly reviewedProducts = computed(() => this.products().filter((p) => (p.ratingCount ?? 0) > 0));
+
+  readonly totalReviews = computed(() =>
+    this.products().reduce((sum, p) => sum + (p.ratingCount ?? 0), 0),
+  );
+
+  // Weighted by each product's review count — a product with 200 reviews
+  // should move the platform average more than one with 2, so this isn't
+  // a plain mean of the per-product averages.
+  readonly platformAverageRating = computed(() => {
+    const reviewed = this.reviewedProducts();
+    const totalReviews = this.totalReviews();
+    if (totalReviews === 0) return 0;
+    const weightedSum = reviewed.reduce((sum, p) => sum + (p.averageRating ?? 0) * (p.ratingCount ?? 0), 0);
+    return weightedSum / totalReviews;
+  });
+
+  readonly mostReviewed = computed(() =>
+    [...this.reviewedProducts()].sort((a, b) => (b.ratingCount ?? 0) - (a.ratingCount ?? 0)).slice(0, 5),
+  );
+
+  readonly lowestRated = computed(() =>
+    [...this.reviewedProducts()].sort((a, b) => (a.averageRating ?? 0) - (b.averageRating ?? 0)).slice(0, 5),
+  );
+
   constructor(
     private orderService: OrderService,
     private productService: ProductService,
@@ -198,7 +271,10 @@ export class AdminDashboardComponent implements OnInit {
       next: (res) => { this.summary.set(res.data); this.loading.set(false); },
       error: () => this.loading.set(false),
     });
-    this.productService.getAll().subscribe((list) => this.productCount.set(list.length));
+    this.productService.getAll().subscribe((list) => {
+      this.productCount.set(list.length);
+      this.products.set(list);
+    });
     this.inventoryService.getAll().subscribe((rows) => this.inventoryRows.set(rows));
     this.notificationStore.refreshCount();
   }

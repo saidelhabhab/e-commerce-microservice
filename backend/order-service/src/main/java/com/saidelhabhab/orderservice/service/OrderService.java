@@ -32,6 +32,11 @@ import java.util.UUID;
 @Slf4j
 public class OrderService {
 
+    // Order statuses that count as an actual completed purchase — used to
+    // gate "verified purchase" reviews in product-service.
+    private static final List<OrderStatus> PURCHASED_STATUSES =
+            List.of(OrderStatus.PAID, OrderStatus.SHIPPED, OrderStatus.DELIVERED);
+
     private final OrderRepository repository;
     private final ProductClient productClient;
     private final InventoryClient inventoryClient;
@@ -261,6 +266,11 @@ public class OrderService {
                 .stream()
                 .map(mapper::toDto)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasPurchased(UUID customerId, UUID productId) {
+        return repository.existsPurchase(customerId, productId, PURCHASED_STATUSES);
     }
 
 

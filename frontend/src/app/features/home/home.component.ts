@@ -91,6 +91,13 @@ const FEATURED_BRANDS = ['Apple', 'Samsung', 'Xiaomi', 'Huawei', 'Dell', 'HP', '
       titleKey: 'home.recommended', products: recommended(), badge: null
     }" />
 
+    <!-- ============ BEST RATED ============ -->
+    @if (loading() || bestRated().length > 0) {
+      <ng-container [ngTemplateOutlet]="section" [ngTemplateOutletContext]="{
+        titleKey: 'home.bestRated', products: bestRated(), badge: null
+      }" />
+    }
+
     <!-- ============ FLASH SALE ============ -->
     @if (loading() || flashSaleProducts().length > 0) {
       <section class="mt-14 rounded-2xl border border-border bg-gradient-to-br from-danger-tint to-surface p-6 lg:p-8">
@@ -211,6 +218,17 @@ export class HomeComponent implements OnInit, OnDestroy {
       .sort((a, b) => this.recommendScore(b) - this.recommendScore(a))
       .slice(0, 3);
   });
+
+  // "Best rated" requires at least one real review — otherwise unreviewed
+  // products (averageRating defaults to 0) could tie their way in, or
+  // worse, a product with a single 5-star review would outrank one with
+  // hundreds of 4.8s (that's what the ratingCount tiebreak is for too).
+  readonly bestRated = computed(() =>
+    [...this.allProducts()]
+      .filter((p) => (p.ratingCount ?? 0) > 0)
+      .sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0) || (b.ratingCount ?? 0) - (a.ratingCount ?? 0))
+      .slice(0, 6),
+  );
 
   readonly flashSaleProducts = computed(() =>
     this.allProducts()

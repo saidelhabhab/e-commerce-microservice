@@ -35,6 +35,7 @@ public class ProductService {
     private final ProductMapper mapper;
     private final InventoryClient inventoryClient;
     private final ProductImageService imageService;
+    private final ReviewService reviewService;
 
 
     @Transactional
@@ -160,7 +161,9 @@ public class ProductService {
     @Transactional(readOnly = true)
     public ProductResponseDTO getById(UUID productId) {
         Product product = findOrThrow(productId);
-        return mapper.toDto(product);
+        ProductResponseDTO dto = mapper.toDto(product);
+        dto.setRatingDistribution(reviewService.getRatingDistribution(productId));
+        return dto;
     }
 
     // UPDATE
