@@ -53,7 +53,8 @@ public class SecurityConfig {
                         // reserve/confirm/release are triggered on behalf of whoever's order
                         // action caused them (a customer creating an order, or an admin
                         // confirming/cancelling one) — any authenticated caller is fine here.
-                        .requestMatchers("/api/inventory/reserve", "/api/inventory/confirm", "/api/inventory/release")
+                        .requestMatchers("/api/inventory/reserve", "/api/inventory/confirm", "/api/inventory/release",
+                                "/api/inventory/reserve-batch", "/api/inventory/confirm-batch", "/api/inventory/release-batch")
                             .authenticated()
                         // Stock management and visibility is admin-only.
                         .anyRequest().hasRole("ADMIN"))

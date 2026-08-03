@@ -140,7 +140,7 @@ public class ProductService {
                 stock.setProductId(productId);
                 stock.setVariantId(variantId);
                 stock.setQuantity(quantity);
-                inventoryClient.addStock(stock);
+                inventoryClient.seedStock(stock);
             }
         } catch (Exception e) {
             log.warn("Failed to sync inventory for product {} (variant {}) — product was still created. " +
@@ -370,6 +370,36 @@ public class ProductService {
     public void recordSale(UUID productId, int quantity) {
         Product product = findOrThrow(productId);
         product.setSalesCount(product.getSalesCount() + quantity);
+        repository.save(product);
+    }
+
+    // =========================
+    // INVENTORY SYNC
+    // =========================
+    // inventory-service owns quantityAvailable; this makes Product/Variant.quantity
+    // (what the storefront actually reads) a mirror of it instead of an
+    // independently-editable copy that can drift — that drift was the
+    // original bug ("Inventory Available = 10, Product Quantity = 50").
+    @CacheEvict(value = "product", key = "#productId")
+    @Transactional
+    public void syncQuantityFromInventory(UUID productId, Long variantId, Integer quantityAvailable) {
+        Product product = findOrThrow(productId);
+
+        if (variantId == null) {
+            product.setQuantity(quantityAvailable);
+            product.setInStock(quantityAvailable != null && quantityAvailable > 0);
+        } else {
+            ProductVariant variant = product.getVariants().stream()
+                    .filter(v -> variantId.equals(v.getId()))
+                    .findFirst()
+                    .orElseThrow(() -> new ProductNotFoundException(productId));
+            variant.setQuantity(quantityAvailable);
+            // Simple products use `inStock` directly; variant products are
+            // considered in stock as long as at least one variant has stock.
+            product.setInStock(product.getVariants().stream()
+                    .anyMatch(v -> v.getQuantity() != null && v.getQuantity() > 0));
+        }
+
         repository.save(product);
     }
 

@@ -33,6 +33,17 @@ public class UserService {
     }
 
 
+    // Idempotent by design: the frontend calls this on every login (not
+    // just the first one) and treats any failure as expected-and-ignored
+    // — see callback.component.ts. That means throwing here on repeat
+    // calls was indistinguishable, on the frontend, from a genuine
+    // first-login failure (DB constraint violation, bad claims, etc):
+    // both got silently swallowed, leaving the account permanently
+    // unprovisioned with zero visible error. Returning the existing
+    // profile instead of throwing closes off that entire failure class —
+    // a repeat call is now actually a no-op success, not a
+    // caught-and-ignored error, so any *real* failure is no longer
+    // masked by "well, throwing was expected anyway".
     public UserProfileDTO createFromKeycloak(
             String keycloakId,
             String username,
@@ -41,19 +52,19 @@ public class UserService {
             String lastName
     ) {
 
-        if (repository.findByKeycloakId(keycloakId).isPresent()) {
-            throw new RuntimeException("User already exists");
-        }
+        return repository.findByKeycloakId(keycloakId)
+                .map(mapper::toDto)
+                .orElseGet(() -> {
+                    UserProfile user = UserProfile.builder()
+                            .keycloakId(keycloakId)
+                            .username(username)
+                            .email(email)
+                            .firstName(firstName)
+                            .lastName(lastName)
+                            .build();
 
-        UserProfile user = UserProfile.builder()
-                .keycloakId(keycloakId)
-                .username(username)
-                .email(email)
-                .firstName(firstName)
-                .lastName(lastName)
-                .build();
-
-        return mapper.toDto(repository.save(user));
+                    return mapper.toDto(repository.save(user));
+                });
     }
 
     public UserProfileDTO getMyProfile(String keycloakId) {

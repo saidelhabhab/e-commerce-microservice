@@ -141,6 +141,9 @@ import { ReviewDTO, ReviewRequest } from '../../reviews/models/review.model';
                 <span class="spec-chip spec-chip--success">
                   In stock
                 </span>
+                <span class="spec-chip">
+                  Available: {{ availableQuantity() }}
+                </span>
               } @else {
                 <span class="spec-chip spec-chip--danger">
                   Out of stock
@@ -305,6 +308,18 @@ export class ProductDetailComponent implements OnInit {
     const v = this.selectedVariant();
     if (v) return v.quantity > 0;
     return p.inStock;
+  });
+
+  // Mirrors inventory-service's sellable quantity (kept in sync via the
+  // inventory-sync call on every reserve/confirm/release/admin stock
+  // change), so this is trustworthy enough to gate "Add to cart" against —
+  // the backend still re-checks at order time regardless.
+  readonly availableQuantity = computed(() => {
+    const p = this.product();
+    if (!p) return 0;
+    const v = this.selectedVariant();
+    if (v) return v.quantity ?? 0;
+    return p.quantity ?? 0;
   });
 
   readonly canAddToCart = computed(() => {

@@ -71,10 +71,16 @@ module.exports = {
           '0%': { opacity: '0', transform: 'translateY(8px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
+        'pop': {
+          '0%': { transform: 'scale(1)' },
+          '40%': { transform: 'scale(1.35)' },
+          '100%': { transform: 'scale(1)' },
+        },
       },
       animation: {
         'signal-scan': 'signal-scan 2.4s ease-in-out infinite',
         'fade-up': 'fade-up 0.4s ease-out both',
+        'pop': 'pop 0.35s ease-out',
       },
     },
   },

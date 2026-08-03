@@ -13,6 +13,8 @@ import { ProductService } from '../../core/services/product.service';
 import { CartItemDTO } from '../../core/models/cart.model';
 import { ProductResponseDTO } from '../../core/models/product.model';
 import { NotificationStore } from '../notifications/store/notification.store';
+import { HttpErrorResponse } from '@angular/common/http';
+import { extractStockErrors } from '../../core/interceptors/error.interceptor';
 
 interface EnrichedItem extends CartItemDTO {
   product?: ProductResponseDTO;
@@ -35,10 +37,15 @@ interface EnrichedItem extends CartItemDTO {
       <div class="layout">
         <div class="lines">
          @for (item of items(); track $index) {
-            <div class="line">
-              <span class="name">{{ item.product?.name || 'Product' }}</span>
-              <span class="mono qty">x{{ item.quantity }}</span>
-              <span class="mono total">{{ item.price * item.quantity | number: '1.2-2' }} MAD</span>
+            <div class="line" [class.line-error]="stockErrors()[lineKey(item.productId, item.variantId)]">
+              <div class="line-main">
+                <span class="name">{{ item.product?.name || 'Product' }}</span>
+                <span class="mono qty">x{{ item.quantity }}</span>
+                <span class="mono total">{{ item.price * item.quantity | number: '1.2-2' }} MAD</span>
+              </div>
+              @if (stockErrors()[lineKey(item.productId, item.variantId)]; as error) {
+                <p class="line-error-msg">{{ error }}</p>
+              }
             </div>
           }
         </div>
@@ -59,9 +66,12 @@ interface EnrichedItem extends CartItemDTO {
     @media (max-width: 768px) { .layout { grid-template-columns: 1fr; } }
     .lines { display: flex; flex-direction: column; gap: 10px; }
     .line {
-      display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--color-surface);
+      padding: 12px 14px; background: var(--color-surface);
       border: 1px solid var(--color-border); border-radius: var(--radius-md);
     }
+    .line-main { display: flex; align-items: center; gap: 12px; }
+    .line-error { border-color: #d32f2f; background: rgba(211, 47, 47, 0.06); }
+    .line-error-msg { margin: 6px 0 0; font-size: 12.5px; color: #d32f2f; }
     .name { flex: 1; font-weight: 500; }
     .summary {
       background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 20px;
@@ -75,6 +85,10 @@ export class CheckoutComponent implements OnInit {
   readonly loading = signal(true);
   readonly placing = signal(false);
   readonly items = signal<EnrichedItem[]>([]);
+  // Keyed by `${productId}:${variantId ?? ''}` so the offending line can
+  // show its own "Only 20 items are available." message instead of a
+  // single generic toast the shopper has to guess the cause of.
+  readonly stockErrors = signal<Record<string, string>>({});
 
   readonly total = computed(() => this.items().reduce((sum, i) => sum + i.price * i.quantity, 0));
 
@@ -105,6 +119,7 @@ export class CheckoutComponent implements OnInit {
 
   placeOrder(): void {
     this.placing.set(true);
+    this.stockErrors.set({});
 
     this.orderService.create({
       items: this.items().map((i) => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity })),
@@ -119,8 +134,28 @@ export class CheckoutComponent implements OnInit {
         setTimeout(() => this.notificationStore.refreshCount(), 4000);
         this.clearCartThenNavigate(res.data.orderId);
       },
-      error: () => this.placing.set(false),
+      error: (err: HttpErrorResponse) => {
+        this.placing.set(false);
+
+        // Insufficient-stock errors carry a per-line breakdown — surface
+        // each one against the specific cart line it belongs to, so the
+        // shopper sees "Only 20 items are available for Samsung Galaxy
+        // S25." right where that line is, not just a generic toast (the
+        // toast still shows too, via the global error interceptor).
+        const lineErrors = extractStockErrors(err);
+        if (lineErrors.length > 0) {
+          const byLine: Record<string, string> = {};
+          for (const e of lineErrors) {
+            byLine[this.lineKey(e.productId, e.variantId ?? null)] = e.message;
+          }
+          this.stockErrors.set(byLine);
+        }
+      },
     });
+  }
+
+  public lineKey(productId: string, variantId: number | null | undefined): string {
+    return `${productId}:${variantId ?? ''}`;
   }
 
   /**

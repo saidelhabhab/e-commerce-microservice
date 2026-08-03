@@ -139,4 +139,20 @@ public class ProductController {
         service.recordSale(id, quantity);
         return ResponseEntity.noContent().build();
     }
+
+    // =========================
+    // INVENTORY SYNC (called by inventory-service only)
+    // =========================
+    // inventory-service is the source of truth for sellable quantity.
+    // Every reserve / confirm / release / admin stock-add there calls this
+    // endpoint in the same request so Product/Variant.quantity — which the
+    // storefront reads for "Available: N" and out-of-stock badges — never
+    // drifts from what inventory-service actually has on hand.
+    @PutMapping("/{id}/inventory-sync")
+    public ResponseEntity<Void> syncQuantityFromInventory(
+            @PathVariable UUID id,
+            @RequestBody com.saidelhabhab.productservice.dto.ProductQuantitySyncRequest dto) {
+        service.syncQuantityFromInventory(id, dto.getVariantId(), dto.getQuantityAvailable());
+        return ResponseEntity.noContent().build();
+    }
 }

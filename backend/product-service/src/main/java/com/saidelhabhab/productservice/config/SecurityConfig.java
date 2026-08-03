@@ -40,6 +40,10 @@ public class SecurityConfig {
                         // shopper's token) may report these stats.
                         .requestMatchers(HttpMethod.POST, "/api/products/*/view").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/products/*/stats/**").authenticated()
+                        // Called by inventory-service (forwarding the shopper's token)
+                        // whenever inventory changes, so Product/Variant.quantity never
+                        // drifts from the inventory-service quantityAvailable value.
+                        .requestMatchers(HttpMethod.PUT, "/api/products/*/inventory-sync").authenticated()
                         // Reviews: anyone can read a product's reviews (same as browsing
                         // the catalogue); writing your own review requires being signed
                         // in — ownership/purchase checks happen in ReviewService, not here.
