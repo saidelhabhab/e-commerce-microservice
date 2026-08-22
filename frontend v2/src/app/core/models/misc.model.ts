@@ -34,13 +34,44 @@ export interface WishlistResponseDTO {
   createdAt: string;
 }
 
+export type NotificationEventType =
+  | 'ORDER_CREATED'
+  | 'ORDER_RESERVED'
+  | 'ORDER_PAYMENT_FAILED'
+  | 'ORDER_PAID'
+  | 'ORDER_SHIPPED'
+  | 'ORDER_DELIVERED'
+  | 'ORDER_CANCELLED'
+  | 'INVENTORY_RESERVED'
+  | 'INVENTORY_RELEASED'
+  | 'NOTIFICATION_SENT'
+  | 'NOTIFICATION_FAILED'
+  // Backend enum values as of now — kept as a plain string too so an
+  // event type the frontend doesn't recognize yet still renders (falls
+  // back to a generic icon) instead of breaking the type.
+  | string;
+
 export interface NotificationDTO {
   id: string;
   customerId: string;
+  eventType: NotificationEventType;
   title: string;
   message: string;
   readFlag: boolean;
   createdAt: string;
+}
+
+export interface PageResponse<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasMore: boolean;
+}
+
+export interface UnreadCountDTO {
+  count: number;
 }
 
 export interface UserProfileDTO {

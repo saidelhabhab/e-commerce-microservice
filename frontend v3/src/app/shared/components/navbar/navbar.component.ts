@@ -1,23 +1,26 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, computed, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { CartService } from '../../../core/services/cart.service';
 import { WishlistService } from '../../../core/services/wishlist.service';
-import { NotificationService } from '../../../core/services/notification.service';
-import { NotificationDTO } from '../../../core/models/misc.model';
 import { ThemeService } from '../../../core/services/theme.service';
 import { I18nService, LangCode } from '../../../core/services/i18n.service';
 import { PRODUCT_CATEGORIES, ProductCategory } from '../../../core/models/product.model';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { RelativeTimePipe } from '../../pipes/relative-time.pipe';
+import { NotificationStore } from '../../../features/notifications/store/notification.store';
+import { NotificationIconComponent } from '../../../features/notifications/components/notification-icon/notification-icon.component';
+
+const UNREAD_REFRESH_INTERVAL_MS = 30_000;
 
 type OpenMenu = 'none' | 'user' | 'notifications' | 'lang' | 'categories' | 'mobile';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, FormsModule, TranslatePipe],
+  imports: [CommonModule, RouterLink, RouterLinkActive, FormsModule, TranslatePipe, RelativeTimePipe, NotificationIconComponent],
   template: `
     <header class="sticky top-0 z-50 border-b border-border bg-surface/85 backdrop-blur supports-[backdrop-filter]:bg-surface/70">
       <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 lg:px-6">
@@ -101,26 +104,56 @@ type OpenMenu = 'none' | 'user' | 'notifications' | 'lang' | 'categories' | 'mob
                 <span class="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">{{ cartCount() }}</span>
               }
             </a>
+          }
 
+          <!-- Notification bell: every logged-in account (customer or admin)
+               only ever sees its own notifications, so this isn't gated on
+               isAdmin() the way wishlist/cart above are. -->
+          @if (auth.isLoggedIn()) {
             <div class="relative">
               <button type="button" (click)="toggle('notifications')" aria-label="Notifications"
                       class="relative rounded-full p-2 text-ink-muted hover:bg-bg hover:text-ink">
                 <svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current stroke-2"><path d="M6 10a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5h-15S6 14 6 10z"/><path d="M10 19a2 2 0 004 0"/></svg>
-                @if (unreadCount() > 0) {
+                @if (notificationStore.unreadCount() > 0) {
                   <span class="absolute right-0 top-0.5 h-2 w-2 rounded-full bg-danger"></span>
                 }
               </button>
               @if (open() === 'notifications') {
                 <div class="absolute right-0 top-full mt-2 w-80 overflow-hidden rounded-lg border border-border bg-surface shadow-lg animate-fade-up">
-                  <div class="border-b border-border px-4 py-3 text-sm font-semibold text-ink">{{ 'nav.notifications' | translate }}</div>
+                  <div class="flex items-center justify-between border-b border-border px-4 py-3">
+                    <span class="text-sm font-semibold text-ink">{{ 'nav.notifications' | translate }}</span>
+                    @if (notificationStore.unreadCount() > 0) {
+                      <button type="button" (click)="notificationStore.markAll()" class="text-xs font-medium text-primary hover:underline">
+                        Mark all read
+                      </button>
+                    }
+                  </div>
                   <div class="max-h-80 overflow-y-auto">
-                    @for (n of notifications(); track n.id) {
-                      <div class="border-b border-border px-4 py-3 last:border-0" [class.bg-primary-tint]="!n.readFlag">
-                        <p class="text-sm font-medium text-ink">{{ n.title }}</p>
-                        <p class="mt-0.5 text-xs text-ink-muted">{{ n.message }}</p>
+                    @for (n of notificationStore.latestNotifications(); track n.id) {
+                      <div class="group flex items-start gap-2.5 border-b border-border px-4 py-3 last:border-0" [class.bg-primary-tint]="!n.readFlag">
+                        <app-notification-icon [eventType]="n.eventType"></app-notification-icon>
+                        <div class="min-w-0 flex-1 cursor-pointer" (click)="n.readFlag || notificationStore.markAsRead(n.id)">
+                          <p class="truncate text-sm font-medium text-ink">{{ n.title }}</p>
+                          <p class="mt-0.5 line-clamp-2 text-xs text-ink-muted">{{ n.message }}</p>
+                          <p class="mt-0.5 text-[11px] text-ink-faint">{{ n.createdAt | relativeTime }}</p>
+                        </div>
+                        <button type="button" (click)="notificationStore.delete(n.id)" aria-label="Delete"
+                                class="shrink-0 rounded p-1 text-ink-faint opacity-0 hover:text-danger group-hover:opacity-100">
+                          <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-none stroke-current stroke-2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        </button>
                       </div>
                     } @empty {
                       <p class="px-4 py-6 text-center text-sm text-ink-faint">{{ 'nav.noNotifications' | translate }}</p>
+                    }
+                  </div>
+                  <div class="flex items-center justify-between border-t border-border px-4 py-2.5">
+                    <a [routerLink]="auth.isAdmin() ? '/admin/notifications' : '/notifications'" (click)="closeAll()" class="text-xs font-semibold text-primary hover:underline">
+                      View all
+                    </a>
+                    @if (notificationStore.notifications().length > 0) {
+                      <button type="button" (click)="notificationStore.deleteAll(); closeAll()" class="text-xs font-medium text-danger hover:underline">
+                        Delete all
+                      </button>
                     }
                   </div>
                 </div>
@@ -232,38 +265,50 @@ type OpenMenu = 'none' | 'user' | 'notifications' | 'lang' | 'categories' | 'mob
     }
   `,
 })
-export class NavbarComponent {
+export class NavbarComponent implements OnDestroy {
   readonly categories: ProductCategory[] = PRODUCT_CATEGORIES;
   readonly langs: LangCode[] = ['en', 'fr'];
 
   readonly open = signal<OpenMenu>('none');
-  readonly notifications = signal<NotificationDTO[]>([]);
-  readonly unreadCount = computed(() => this.notifications().filter((n) => !n.readFlag).length);
   readonly cartCount = computed(() => this.cartService.cart()?.items?.length ?? 0);
   readonly wishlistCount = computed(() => this.wishlistService.items().length);
 
   searchTerm = '';
 
+  private refreshTimer?: ReturnType<typeof setInterval>;
+
   constructor(
     public auth: AuthService,
     public theme: ThemeService,
     public i18n: I18nService,
+    public notificationStore: NotificationStore,
     private cartService: CartService,
     private wishlistService: WishlistService,
-    private notificationService: NotificationService,
     private router: Router,
   ) {
+    // Notifications: every logged-in account, admin included, has its own
+    // inbox. Wishlist stays customer-only — admins don't shop.
+    if (this.auth.isLoggedIn()) {
+      this.notificationStore.load();
+      this.notificationStore.refreshCount();
+      this.refreshTimer = setInterval(() => this.notificationStore.refreshCount(), UNREAD_REFRESH_INTERVAL_MS);
+    }
     if (this.auth.isLoggedIn() && !this.auth.isAdmin()) {
       this.wishlistService.ensureLoaded();
-      this.notificationService.getMine().subscribe({
-        next: (list) => this.notifications.set(list),
-        error: () => { /* not fatal — bell just stays empty */ },
-      });
     }
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.refreshTimer);
   }
 
   toggle(menu: OpenMenu): void {
     this.open.set(this.open() === menu ? 'none' : menu);
+    if (menu === 'notifications' && this.open() === 'notifications') {
+      // Dropdown just opened — refresh so it doesn't show a stale page
+      // if it's been sitting closed since the last 30s tick.
+      this.notificationStore.load();
+    }
   }
 
   closeAll(): void {

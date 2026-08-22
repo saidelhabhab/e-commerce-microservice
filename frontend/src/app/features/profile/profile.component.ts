@@ -12,6 +12,8 @@ import { NotificationService } from '../../core/services/notification.service';
 import { UserService } from '../../core/services/user.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationDTO, UserProfileDTO } from '../../core/models/misc.model';
+import { AddressBookComponent } from './address-book/address-book.component';
+import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-profile',
@@ -19,17 +21,17 @@ import { NotificationDTO, UserProfileDTO } from '../../core/models/misc.model';
   imports: [
     CommonModule, ReactiveFormsModule,
     MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule,
-    LoadingComponent, EmptyStateComponent,
+    LoadingComponent, EmptyStateComponent, AddressBookComponent, TranslatePipe,
   ],
   template: `
-    <h1 class="title">Your profile</h1>
+    <h1 class="title">{{ 'profile.title' | translate }}</h1>
 
     @if (loading()) {
       <app-loading label="Loading profile…"></app-loading>
     } @else {
       <div class="layout">
         <form [formGroup]="form" (ngSubmit)="save()" class="card">
-          <h2>Account details</h2>
+          <h2>{{ 'profile.accountDetails' | translate }}</h2>
           <div class="row">
             <mat-form-field appearance="outline">
               <mat-label>First name</mat-label>
@@ -53,12 +55,16 @@ import { NotificationDTO, UserProfileDTO } from '../../core/models/misc.model';
             <textarea matInput formControlName="address" rows="2"></textarea>
           </mat-form-field>
           <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
-            @if (saving()) { Saving… } @else { Save changes }
+            @if (saving()) { {{ 'common.saving' | translate }} } @else { {{ 'common.saveChanges' | translate }} }
           </button>
         </form>
 
         <div class="card">
-          <h2>Account type</h2>
+          <app-address-book></app-address-book>
+        </div>
+
+        <div class="card">
+          <h2>{{ 'profile.accountType' | translate }}</h2>
           <p class="roles-hint">
             Signed in as
             <span class="spec-chip" [class]="isAdmin() ? 'spec-chip--accent' : 'spec-chip--success'">

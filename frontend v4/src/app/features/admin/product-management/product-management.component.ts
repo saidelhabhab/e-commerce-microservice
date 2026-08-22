@@ -17,6 +17,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LoadingComponent } from '../../../shared/components/loading/loading.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { RichTextEditorComponent } from '../../../shared/components/rich-text-editor/rich-text-editor.component';
 import { ProductService } from '../../../core/services/product.service';
 import {
   PRODUCT_CATEGORIES,
@@ -58,7 +59,7 @@ interface GalleryItem {
     CommonModule, ReactiveFormsModule, DragDropModule,
     MatTableModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
     MatSelectModule, MatCheckboxModule, MatSlideToggleModule, MatExpansionModule, MatTooltipModule,
-    LoadingComponent,
+    LoadingComponent, RichTextEditorComponent,
   ],
   template: `
     <div class="header">
@@ -87,10 +88,10 @@ interface GalleryItem {
               </mat-form-field>
               <mat-form-field appearance="outline"><mat-label>Barcode</mat-label><input matInput formControlName="barcode"></mat-form-field>
             </div>
-            <mat-form-field appearance="outline" class="full">
-              <mat-label>Description</mat-label>
-              <textarea matInput rows="3" formControlName="description"></textarea>
-            </mat-form-field>
+            <div class="field-block full">
+              <label class="field-label">Description</label>
+              <app-rich-text-editor formControlName="description"></app-rich-text-editor>
+            </div>
           </section>
 
           <!-- ================= IMAGES ================= -->
@@ -352,6 +353,8 @@ interface GalleryItem {
     .grid-1 { display: grid; grid-template-columns: 1fr; gap: 12px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .full { width: 100%; margin-top: 4px; }
+    .field-block { margin-top: 4px; }
+    .field-label { display: block; font-size: 12px; color: var(--color-admin-ink-muted, #5b5f6b); margin-bottom: 6px; }
     .field-error { color: var(--color-danger); font-size: 12px; margin: 0 0 12px; }
 
     .panel-actions { display: flex; justify-content: flex-end; gap: 8px; }

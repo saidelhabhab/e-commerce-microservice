@@ -11,6 +11,7 @@ import java.util.UUID;
 public interface InventoryRepository extends JpaRepository<Inventory,UUID> {
 
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Inventory> findByProductIdAndVariantIdIsNull(UUID productId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

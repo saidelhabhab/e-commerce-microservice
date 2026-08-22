@@ -98,7 +98,10 @@ export interface ProductResponseDTO {
   isNew: boolean;
   isBestSeller: boolean;
   averageRating?: number;
-  ratingCount: number;
+  ratingCount?: number;
+  // Only present on the single-product detail response — see backend's
+  // ProductResponseDTO comment for why list endpoints omit this.
+  ratingDistribution?: Record<number, number>;
   views?: number;
   wishlistCount?: number;
   cartCount?: number;

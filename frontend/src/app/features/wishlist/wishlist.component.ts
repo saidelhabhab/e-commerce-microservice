@@ -9,19 +9,20 @@ import { LoadingComponent } from '../../shared/components/loading/loading.compon
 import { CartService } from '../../core/services/cart.service';
 import { WishlistService } from '../../core/services/wishlist.service';
 import { WishlistResponseDTO } from '../../core/models/misc.model';
+import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-wishlist',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, LoadingComponent, EmptyStateComponent],
+  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, LoadingComponent, EmptyStateComponent, TranslatePipe],
   template: `
-    <h1 class="title">Your wishlist</h1>
+    <h1 class="title">{{ 'wishlist.title' | translate }}</h1>
 
     @if (loading()) {
-      <app-loading label="Loading wishlist…"></app-loading>
+      <app-loading [label]="'common.loading' | translate"></app-loading>
     } @else if (items().length === 0) {
-      <app-empty-state icon="favorite_border" title="Your wishlist is empty" description="Save products you're interested in for later.">
-        <a mat-flat-button color="primary" routerLink="/products">Browse products</a>
+      <app-empty-state icon="favorite_border" [title]="'wishlist.empty' | translate" [description]="'wishlist.emptyDesc' | translate">
+        <a mat-flat-button color="primary" routerLink="/products">{{ 'cart.continueShopping' | translate }}</a>
       </app-empty-state>
     } @else {
       <div class="grid">
@@ -39,10 +40,10 @@ import { WishlistResponseDTO } from '../../core/models/misc.model';
                 </a>
               } @else {
                 <button mat-flat-button color="primary" (click)="moveToCart(item)">
-                  <mat-icon>shopping_bag</mat-icon> Add to cart
+                  <mat-icon>shopping_bag</mat-icon> {{ 'product.addToCart' | translate }}
                 </button>
               }
-              <button mat-icon-button (click)="remove(item)" aria-label="Remove">
+              <button mat-icon-button (click)="remove(item)" [attr.aria-label]="'cart.remove' | translate">
                 <mat-icon>delete_outline</mat-icon>
               </button>
             </div>

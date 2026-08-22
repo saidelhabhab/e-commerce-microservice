@@ -7,48 +7,49 @@ import { MatTableModule } from '@angular/material/table';
 import { LoadingComponent } from '../../../shared/components/loading/loading.component';
 import { OrderService } from '../../../core/services/order.service';
 import { OrderResponseDTO, OrderStatus } from '../../../core/models/order.model';
+import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-order-management',
   standalone: true,
-  imports: [CommonModule, MatTableModule, MatButtonModule, MatIconModule, LoadingComponent],
+  imports: [CommonModule, MatTableModule, MatButtonModule, MatIconModule, LoadingComponent, TranslatePipe],
   template: `
-    <div class="header"><h1>Orders</h1></div>
+    <div class="header"><h1>{{ 'admin.orders.title' | translate }}</h1></div>
 
     @if (loading()) {
-      <app-loading label="Loading orders…"></app-loading>
+      <app-loading [label]="'common.loading' | translate"></app-loading>
     } @else {
       <table mat-table [dataSource]="orders()" class="table">
         <ng-container matColumnDef="id">
-          <th mat-header-cell *matHeaderCellDef>Order</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.orders.colOrder' | translate }}</th>
           <td mat-cell *matCellDef="let o" class="mono">{{ o.orderId.slice(0, 8) }}</td>
         </ng-container>
         <ng-container matColumnDef="customer">
-          <th mat-header-cell *matHeaderCellDef>Customer</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.orders.colCustomer' | translate }}</th>
           <td mat-cell *matCellDef="let o" class="mono">{{ o.customerId.slice(0, 8) }}</td>
         </ng-container>
         <ng-container matColumnDef="total">
-          <th mat-header-cell *matHeaderCellDef>Total</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.orders.colTotal' | translate }}</th>
           <td mat-cell *matCellDef="let o" class="mono">{{ o.totalAmount | number: '1.2-2' }} MAD</td>
         </ng-container>
         <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.orders.colStatus' | translate }}</th>
           <td mat-cell *matCellDef="let o"><span class="spec-chip" [class]="statusClass(o.status)">{{ o.status }}</span></td>
         </ng-container>
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef></th>
           <td mat-cell *matCellDef="let o" class="actions">
             @if (o.status === 'CREATED' || o.status === 'RESERVED') {
-              <button mat-button color="primary" (click)="act(o, 'confirm')">Confirm</button>
+              <button mat-button color="primary" (click)="act(o, 'confirm')">{{ 'admin.orders.confirm' | translate }}</button>
             }
             @if (o.status === 'CONFIRMED' || o.status === 'PAID') {
-              <button mat-button color="primary" (click)="act(o, 'ship')">Ship</button>
+              <button mat-button color="primary" (click)="act(o, 'ship')">{{ 'admin.orders.ship' | translate }}</button>
             }
             @if (o.status === 'SHIPPED') {
-              <button mat-button color="primary" (click)="act(o, 'deliver')">Deliver</button>
+              <button mat-button color="primary" (click)="act(o, 'deliver')">{{ 'admin.orders.deliver' | translate }}</button>
             }
             @if (!['DELIVERED', 'CANCELLED', 'FAILED'].includes(o.status)) {
-              <button mat-button color="warn" (click)="act(o, 'cancel')">Cancel</button>
+              <button mat-button color="warn" (click)="act(o, 'cancel')">{{ 'admin.orders.cancel' | translate }}</button>
             }
           </td>
         </ng-container>
@@ -59,10 +60,10 @@ import { OrderResponseDTO, OrderStatus } from '../../../core/models/order.model'
   `,
   styles: [`
     .header { margin-bottom: 20px; }
-    h1 { font-family: var(--font-display); font-size: 24px; color: #fff; margin: 0; }
+    h1 { font-family: var(--font-display); font-size: 24px; color: var(--color-admin-ink); margin: 0; }
     .table { width: 100%; background: var(--color-admin-surface); border-radius: var(--radius-lg); overflow: hidden; }
-    ::ng-deep .table .mat-mdc-header-cell { color: #9297A6; border-color: var(--color-admin-border); }
-    ::ng-deep .table .mat-mdc-cell { color: #E4E7EC; border-color: var(--color-admin-border); }
+    ::ng-deep .table .mat-mdc-header-cell { color: var(--color-admin-ink-muted); border-color: var(--color-admin-border); }
+    ::ng-deep .table .mat-mdc-cell { color: var(--color-admin-ink); border-color: var(--color-admin-border); }
     .actions { display: flex; gap: 4px; }
   `],
 })

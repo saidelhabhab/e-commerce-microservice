@@ -14,6 +14,7 @@ import { CartDTO, CartItemDTO } from '../../core/models/cart.model';
 import { ProductResponseDTO } from '../../core/models/product.model';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 
 interface EnrichedItem extends CartItemDTO {
   product?: ProductResponseDTO;
@@ -22,15 +23,15 @@ interface EnrichedItem extends CartItemDTO {
 @Component({
   selector: 'app-cart',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, LoadingComponent, EmptyStateComponent],
+  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, LoadingComponent, EmptyStateComponent, TranslatePipe],
   template: `
-    <h1 class="title">Your cart</h1>
+    <h1 class="title">{{ 'cart.title' | translate }}</h1>
 
     @if (loading()) {
-      <app-loading label="Loading your cart…"></app-loading>
+      <app-loading [label]="'common.loading' | translate"></app-loading>
     } @else if (items().length === 0) {
-      <app-empty-state icon="shopping_bag" title="Your cart is empty" description="Browse products and add something you like.">
-        <a mat-flat-button color="primary" routerLink="/products">Browse products</a>
+      <app-empty-state icon="shopping_bag" [title]="'cart.empty' | translate" [description]="'cart.emptyDesc' | translate">
+        <a mat-flat-button color="primary" routerLink="/products">{{ 'cart.continueShopping' | translate }}</a>
       </app-empty-state>
     } @else {
       <div class="layout">
@@ -62,7 +63,7 @@ interface EnrichedItem extends CartItemDTO {
                 <span class="stock-hint">Max available: {{ availableFor(item) }}</span>
               }
               <span class="mono line-total">{{ item.price * item.quantity | number: '1.2-2' }} MAD</span>
-              <button mat-icon-button (click)="removeItem(item)" aria-label="Remove">
+              <button mat-icon-button (click)="removeItem(item)" [attr.aria-label]="'cart.remove' | translate">
                 <mat-icon>delete_outline</mat-icon>
               </button>
             </div>
@@ -70,10 +71,10 @@ interface EnrichedItem extends CartItemDTO {
         </div>
 
         <div class="summary">
-          <h2>Summary</h2>
-          <div class="summary-row"><span>Subtotal</span><span class="mono">{{ total() | number: '1.2-2' }} MAD</span></div>
-          <div class="summary-row total"><span>Total</span><span class="mono">{{ total() | number: '1.2-2' }} MAD</span></div>
-          <a mat-flat-button color="primary" routerLink="/checkout" class="checkout-btn">Proceed to checkout</a>
+          <h2>{{ 'cart.summary' | translate }}</h2>
+          <div class="summary-row"><span>{{ 'cart.subtotal' | translate }}</span><span class="mono">{{ total() | number: '1.2-2' }} MAD</span></div>
+          <div class="summary-row total"><span>{{ 'checkout.orderTotal' | translate }}</span><span class="mono">{{ total() | number: '1.2-2' }} MAD</span></div>
+          <a mat-flat-button color="primary" routerLink="/checkout" class="checkout-btn">{{ 'cart.checkout' | translate }}</a>
         </div>
       </div>
     }

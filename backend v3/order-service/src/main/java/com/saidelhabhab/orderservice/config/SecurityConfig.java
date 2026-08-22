@@ -36,6 +36,12 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/orders").authenticated()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/orders/me").authenticated()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/orders/*").authenticated()
+                        // Called by product-service (via Feign, forwarding the caller's
+                        // JWT) to gate "verified purchase" reviews. Two path segments
+                        // after /api/orders/, so it wouldn't match the single-segment
+                        // wildcard rule above — needs its own explicit rule or it falls
+                        // through to the ADMIN-only catch-all below.
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/orders/verify-purchase/*").authenticated()
                         // Everything else (list all orders, status transitions) is admin-only.
                         .anyRequest().hasRole("ADMIN"))
                 .oauth2ResourceServer(oauth ->

@@ -428,6 +428,7 @@ export class ProductManagementComponent implements OnInit {
   private readonly productService = inject(ProductService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
+  
 
   readonly categories = PRODUCT_CATEGORIES;
   readonly taxClasses = TAX_CLASSES;
@@ -542,9 +543,28 @@ export class ProductManagementComponent implements OnInit {
 
   readonly previewOldPrice = computed(() => Number(this.formValue().oldPrice) || 0);
 
-  readonly canSubmit = computed(() =>
-    this.form.valid && !this.imagesMissing() && !this.variantsMissing()
-  );
+  readonly canSubmit = computed(() => {
+
+    const value = this.formValue();
+
+    if (value.hasVariants) {
+
+      const variantsValid =
+        this.variantsArray.length > 0 &&
+        this.variantsArray.controls.every(v => v.valid);
+
+      return (
+        variantsValid &&
+        !this.imagesMissing() &&
+        !this.variantsMissing()
+      );
+    }
+
+    return (
+      this.form.valid &&
+      !this.imagesMissing()
+    );
+  });
 
   onImageError(event: Event): void {
     (event.target as HTMLImageElement).style.visibility = 'hidden';
@@ -552,6 +572,12 @@ export class ProductManagementComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+
+    this.updateProductValidators();
+
+    this.form.get('hasVariants')?.valueChanges.subscribe(() => {
+      this.updateProductValidators();
+    });
   }
 
   load(): void {
@@ -582,6 +608,58 @@ export class ProductManagementComponent implements OnInit {
     });
   }
 
+
+  private updateProductValidators(): void {
+    const hasVariants = this.form.get('hasVariants')?.value;
+
+    const price = this.form.get('price');
+    const quantity = this.form.get('quantity');
+
+    if (hasVariants) {
+      // Simple product fields are ignored
+      price?.clearValidators();
+      quantity?.clearValidators();
+
+      this.variantsArray.controls.forEach(control => {
+        control.get('price')?.setValidators([
+          Validators.required,
+          Validators.min(0)
+        ]);
+
+        control.get('quantity')?.setValidators([
+          Validators.required,
+          Validators.min(0)
+        ]);
+      });
+
+    } else {
+
+      price?.setValidators([
+        Validators.required,
+        Validators.min(0)
+      ]);
+
+      quantity?.setValidators([
+        Validators.required,
+        Validators.min(0)
+      ]);
+    }
+
+    price?.updateValueAndValidity();
+    quantity?.updateValueAndValidity();
+
+    this.variantsArray.controls.forEach(control => {
+      control.get('price')?.updateValueAndValidity();
+      control.get('quantity')?.updateValueAndValidity();
+    });
+    console.log(this.form.errors);
+    console.log(this.form.valid);
+    console.log(this.form.get('price')?.errors);
+    console.log(this.form.get('quantity')?.errors);
+
+    this.form.updateValueAndValidity();
+  }
+
   startCreate(): void {
     this.editingId.set(null);
     this.clearStagedImages();
@@ -595,6 +673,7 @@ export class ProductManagementComponent implements OnInit {
       metaTitle: '', metaDescription: '', slug: '',
     });
 
+    this.updateProductValidators();
     this.formOpen.set(true);
   }
 
@@ -613,6 +692,7 @@ export class ProductManagementComponent implements OnInit {
       quantity: p.quantity ?? 0, metaTitle: p.metaTitle ?? '', metaDescription: p.metaDescription ?? '', slug: p.slug ?? '',
     });
 
+    this.updateProductValidators();
     this.formOpen.set(true);
   }
 
@@ -627,20 +707,36 @@ export class ProductManagementComponent implements OnInit {
 
   addVariant(): void {
     this.variantsArray.push(this.createVariantGroup());
+    this.updateProductValidators();
   }
 
   removeVariant(index: number): void {
     this.variantsArray.removeAt(index);
+    this.updateProductValidators();
   }
-
   duplicateVariant(index: number): void {
     const source = this.variantsArray.at(index).getRawValue();
-    this.variantsArray.insert(index + 1, this.createVariantGroup({ ...source, id: undefined }));
+
+    this.variantsArray.insert(
+      index + 1,
+      this.createVariantGroup({
+        ...source,
+        id: undefined,
+      })
+    );
+
+    this.updateProductValidators();
   }
 
   dropVariant(event: CdkDragDrop<unknown>): void {
-    moveItemInArray(this.variantsArray.controls, event.previousIndex, event.currentIndex);
+    moveItemInArray(
+      this.variantsArray.controls,
+      event.previousIndex,
+      event.currentIndex
+    );
+
     this.variantsArray.updateValueAndValidity();
+    this.updateProductValidators();
   }
 
   // =========================

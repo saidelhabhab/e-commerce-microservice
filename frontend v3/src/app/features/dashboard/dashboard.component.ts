@@ -8,6 +8,7 @@ import { OrderService } from '../../core/services/order.service';
 import { WishlistService } from '../../core/services/wishlist.service';
 import { AuthService } from '../../core/services/auth.service';
 import { OrderResponseDTO } from '../../core/models/order.model';
+import { NotificationStore } from '../notifications/store/notification.store';
 
 @Component({
   selector: 'app-dashboard',
@@ -30,6 +31,13 @@ import { OrderResponseDTO } from '../../core/models/order.model';
         <span class="stat">{{ wishlistCount() }}</span>
         <span class="label">Items wishlisted</span>
         <a mat-button color="primary" routerLink="/wishlist">View wishlist</a>
+      </mat-card>
+
+      <mat-card>
+        <mat-icon>notifications</mat-icon>
+        <span class="stat">{{ notificationStore.unreadCount() }}</span>
+        <span class="label">Unread notifications</span>
+        <a mat-button color="primary" routerLink="/notifications">View notifications</a>
       </mat-card>
 
       <mat-card>
@@ -84,6 +92,7 @@ export class DashboardComponent implements OnInit {
     private auth: AuthService,
     private orderService: OrderService,
     private wishlistService: WishlistService,
+    public notificationStore: NotificationStore,
   ) {}
 
   ngOnInit(): void {
@@ -94,5 +103,9 @@ export class DashboardComponent implements OnInit {
     });
 
     this.wishlistService.getMine().subscribe((items) => this.wishlistCount.set(items.length));
+    // The navbar already loads this on login, but the dashboard can be the
+    // first page a deep-linked visit hits before the navbar's constructor
+    // has resolved anything, so it refreshes on its own too.
+    this.notificationStore.refreshCount();
   }
 }

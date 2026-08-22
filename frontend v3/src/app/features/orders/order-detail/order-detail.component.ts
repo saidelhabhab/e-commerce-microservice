@@ -39,6 +39,18 @@ import { OrderResponseDTO } from '../../../core/models/order.model';
           Placed {{ o.createdAt | date:'medium' }}
         </p>
 
+        @if (o.shippingAddressLine1) {
+          <div class="shipping">
+            <h2 class="section-title">Shipped to</h2>
+            <p class="shipping-lines">
+              {{ o.shippingFullName }}<br>
+              {{ o.shippingAddressLine1 }}@if (o.shippingAddressLine2) {, {{ o.shippingAddressLine2 }}}<br>
+              {{ o.shippingCity }}, {{ o.shippingState }} {{ o.shippingPostalCode }}<br>
+              {{ o.shippingCountry }} · {{ o.shippingPhone }}
+            </p>
+          </div>
+        }
+
         <div class="items">
 
          @for (item of o.items; track $index) {
@@ -87,6 +99,12 @@ import { OrderResponseDTO } from '../../../core/models/order.model';
     .header { display: flex; align-items: center; gap: 12px; }
     h1 { font-family: var(--font-display); font-size: 22px; margin: 0; }
     .date { color: var(--color-ink-muted); font-size: 13px; margin: 4px 0 24px; }
+    .shipping {
+      background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+      padding: 14px 16px; margin-bottom: 20px;
+    }
+    .section-title { font-family: var(--font-display); font-size: 14px; margin: 0 0 8px; }
+    .shipping-lines { font-size: 13px; color: var(--color-ink-muted); margin: 0; line-height: 1.6; }
     .items { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
     .item-row {
       display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--color-surface);

@@ -92,6 +92,11 @@ public class ProductResponseDTO {
     // =========================
     private Double averageRating;
     private int ratingCount;
+    // Only populated by getById() (product detail page) — computing this
+    // for every row of getAll()/search results would be an extra grouped
+    // query per product, and list views only ever show the stars average,
+    // not the breakdown bars.
+    private java.util.Map<Integer, Long> ratingDistribution;
     private long views;
     private int wishlistCount;
     private int cartCount;

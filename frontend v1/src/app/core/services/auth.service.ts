@@ -50,9 +50,15 @@ export class AuthService {
     }
   }
 
-  /** Redirects the browser to Keycloak's hosted login page. */
-  login(): void {
-    this.oauth.initCodeFlow();
+  /**
+   * Redirects the browser to Keycloak's hosted login page.
+   * Pass idpHint (e.g. 'google') to skip Keycloak's own login form and
+   * go straight to that identity provider — requires the IdP alias to
+   * already be configured on the `ecommerce-realm` realm in Keycloak;
+   * this call alone doesn't create or change that configuration.
+   */
+  login(idpHint?: string): void {
+    this.oauth.initCodeFlow(undefined, idpHint ? { kc_idp_hint: idpHint } : undefined);
   }
 
   logout(): void {

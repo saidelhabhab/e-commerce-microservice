@@ -157,8 +157,12 @@ export class ProfileComponent implements OnInit {
       error: () => this.loading.set(false),
     });
 
-    this.notificationService.getMine().subscribe((list) => this.notifications.set(list));
-  }
+    this.notificationService.getMine().subscribe({
+      next: (response) => {
+        this.notifications.set(response.data.content);
+      }
+    }); 
+   }
 
   save(): void {
     this.saving.set(true);

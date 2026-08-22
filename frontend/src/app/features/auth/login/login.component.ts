@@ -1,27 +1,28 @@
 import { Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, TranslatePipe],
   template: `
     <div class="flex min-h-[calc(100vh-64px)] items-center justify-center bg-bg px-4">
       <div class="w-full max-w-sm rounded-2xl border border-border bg-surface p-10 text-center shadow-lg">
         <span class="mx-auto mb-5 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent" aria-hidden="true"></span>
-        <h1 class="font-display text-xl font-bold text-ink">Sign in to Signal Store</h1>
-        <p class="mt-2 text-sm text-ink-muted">You'll be redirected to our secure identity provider to continue.</p>
+        <h1 class="font-display text-xl font-bold text-ink">{{ 'auth.signInSubtitle' | translate }}</h1>
+        <p class="mt-2 text-sm text-ink-muted">{{ 'auth.redirectNotice' | translate }}</p>
 
         <button type="button" (click)="auth.login()"
                 class="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-sm font-semibold text-white hover:bg-primary-dark">
           <svg viewBox="0 0 24 24" class="h-4 w-4 fill-none stroke-current stroke-2"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
-          Continue with Keycloak
+          {{ 'auth.continueWithKeycloak' | translate }}
         </button>
 
         <div class="my-5 flex items-center gap-3">
           <span class="h-px flex-1 bg-border"></span>
-          <span class="text-xs font-medium uppercase text-ink-faint">or</span>
+          <span class="text-xs font-medium uppercase text-ink-faint">{{ 'auth.orDivider' | translate }}</span>
           <span class="h-px flex-1 bg-border"></span>
         </div>
 
@@ -33,11 +34,11 @@ import { AuthService } from '../../../core/services/auth.service';
             <path fill="#FBBC05" d="M5.17 14.37A7.4 7.4 0 014.75 12c0-.82.14-1.62.4-2.37V6.6H1.27A11.9 11.9 0 000 12c0 1.93.46 3.76 1.27 5.4z"/>
             <path fill="#EA4335" d="M12 4.75c2.28 0 3.82.98 4.7 1.8l3.44-3.36C17.94 1.2 15.24 0 12 0 7.28 0 3.25 2.7 1.27 6.6l3.88 3.03c.96-2.9 3.65-4.88 6.85-4.88"/>
           </svg>
-          Continue with Google
+          {{ 'auth.continueWithGoogle' | translate }}
         </button>
 
         <p class="mt-6 text-sm text-ink-muted">
-          New here? <a routerLink="/register" class="font-semibold text-primary hover:text-primary-dark">Create an account</a>
+          {{ 'auth.newHere' | translate }} <a routerLink="/register" class="font-semibold text-primary hover:text-primary-dark">{{ 'auth.createAccount' | translate }}</a>
         </p>
       </div>
     </div>

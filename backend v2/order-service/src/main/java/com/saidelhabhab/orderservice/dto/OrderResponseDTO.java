@@ -15,5 +15,16 @@ public class OrderResponseDTO {
     private String status;
     private List<OrderItemDTO> items;
     private String createdAt;
+
+    // Shipping address snapshot — null when the order was created without
+    // an addressId.
+    private String shippingFullName;
+    private String shippingPhone;
+    private String shippingAddressLine1;
+    private String shippingAddressLine2;
+    private String shippingCity;
+    private String shippingState;
+    private String shippingPostalCode;
+    private String shippingCountry;
 }
 

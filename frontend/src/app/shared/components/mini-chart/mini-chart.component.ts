@@ -41,11 +41,11 @@ export interface ChartPoint {
     rect.hovered { opacity: 1; fill: var(--color-accent); }
     .labels { position: relative; height: 18px; margin-top: 4px; }
     .label {
-      position: absolute; transform: translateX(-50%); font-size: 10px; color: var(--color-ink-faint);
+      position: absolute; transform: translateX(-50%); font-size: 10px; color: var(--color-admin-ink-faint, var(--color-ink-faint));
       font-family: var(--font-mono); white-space: nowrap;
     }
     .tooltip {
-      position: absolute; top: -4px; right: 0; background: var(--color-ink); color: #fff; font-size: 12px;
+      position: absolute; top: -4px; right: 0; background: var(--color-admin-ink, var(--color-ink)); color: var(--color-admin-bg, #fff); font-size: 12px;
       padding: 4px 8px; border-radius: var(--radius-sm); font-family: var(--font-mono);
     }
   `],

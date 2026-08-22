@@ -54,10 +54,13 @@ interface EnrichedItem extends CartItemDTO {
                   <mat-icon>remove</mat-icon>
                 </button>
                 <span class="mono">{{ item.quantity }}</span>
-                <button mat-icon-button (click)="updateQty(item, item.quantity + 1)">
+                <button mat-icon-button (click)="updateQty(item, item.quantity + 1)" [disabled]="item.quantity >= availableFor(item)">
                   <mat-icon>add</mat-icon>
                 </button>
               </div>
+              @if (availableFor(item) <= item.quantity) {
+                <span class="stock-hint">Max available: {{ availableFor(item) }}</span>
+              }
               <span class="mono line-total">{{ item.price * item.quantity | number: '1.2-2' }} MAD</span>
               <button mat-icon-button (click)="removeItem(item)" aria-label="Remove">
                 <mat-icon>delete_outline</mat-icon>
@@ -93,6 +96,7 @@ interface EnrichedItem extends CartItemDTO {
     .name { font-weight: 600; color: var(--color-ink); text-decoration: none; }
     .unit-price { font-size: 12px; color: var(--color-ink-muted); }
     .qty { display: flex; align-items: center; gap: 4px; }
+    .stock-hint { font-size: 11px; color: #d32f2f; white-space: nowrap; }
     .line-total { min-width: 90px; text-align: right; font-weight: 600; }
     .summary {
       background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
@@ -201,9 +205,29 @@ export class CartComponent implements OnInit {
   updateQty(item: EnrichedItem, quantity: number): void {
     if (quantity < 1) return;
 
+    // Client-side cap for UX only — the backend still independently
+    // rejects any quantity above what's actually reservable, so bypassing
+    // this (e.g. via devtools) can never oversell.
+    const cap = this.availableFor(item);
+    if (quantity > cap) quantity = cap;
+    if (quantity < 1) return;
+
     this.cartService.updateQuantity({
       productId: item.productId, variantId: item.variantId, quantity,
     }).subscribe((res) => this.enrich(res.data?.items ?? []));
+  }
+
+  /** Sellable quantity for this line, mirrored from inventory-service via
+   * Product/Variant.quantity. Falls back to a permissive default while the
+   * product hasn't loaded yet, so the stepper isn't stuck at 0 during the
+   * brief window before enrich() resolves. */
+  availableFor(item: EnrichedItem): number {
+    if (!item.product) return item.quantity;
+    if (item.variantId != null) {
+      const variant = item.product.variants?.find(v => v.id === item.variantId);
+      return variant?.quantity ?? 0;
+    }
+    return item.product.quantity ?? 0;
   }
 
   removeItem(item: EnrichedItem): void {

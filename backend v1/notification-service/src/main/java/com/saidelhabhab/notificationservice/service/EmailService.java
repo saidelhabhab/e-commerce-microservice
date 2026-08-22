@@ -1,6 +1,7 @@
 package com.saidelhabhab.notificationservice.service;
 
 import com.saidelhabhab.commonevents.NotificationEvent;
+import jakarta.annotation.PostConstruct;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -97,5 +98,10 @@ public class EmailService {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @PostConstruct
+    public void test() {
+        System.out.println("MAIL USER = " + System.getenv("MAIL_USERNAME"));
     }
 }

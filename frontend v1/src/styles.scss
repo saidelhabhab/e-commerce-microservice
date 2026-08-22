@@ -1,5 +1,9 @@
 @use '@angular/material' as mat;
 
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 @include mat.core();
 
 // ============================================================
@@ -40,6 +44,43 @@
   --shadow-sm: 0 1px 2px rgba(18, 19, 26, 0.06);
   --shadow-md: 0 4px 16px rgba(18, 19, 26, 0.08);
   --shadow-lg: 0 12px 32px rgba(18, 19, 26, 0.12);
+
+  color-scheme: light;
+}
+
+// ============================================================
+// DARK MODE — reuses the same dark surfaces the admin area
+// already ran (--color-admin-*) so storefront dark mode and the
+// admin shell share one palette instead of inventing a second.
+// Toggled by ThemeService adding/removing `.dark` on <html>.
+// ============================================================
+html.dark {
+  color-scheme: dark;
+
+  --color-bg: #0E0F16;
+  --color-surface: #1B1D27;
+  --color-surface-raised: #21232F;
+  --color-ink: #F2F3F7;
+  --color-ink-muted: #A6AAB6;
+  --color-ink-faint: #6E7280;
+  --color-border: #2C2F3D;
+  --color-primary: #6294F6;
+  --color-primary-dark: #2F6FED;
+  --color-primary-tint: #1D2A47;
+  --color-accent: #F2AD29;
+  --color-accent-tint: #3A2E10;
+  --color-success: #34C98A;
+  --color-success-tint: #123527;
+  --color-danger: #F27069;
+  --color-danger-tint: #3A1917;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+html, body {
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 $signal-primary: (

@@ -40,6 +40,20 @@ public class Order {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    // Shipping address snapshot ❗ — copied from user-service's
+    // CustomerAddress at order-creation time via AddressClient, so later
+    // edits/deletes to the saved address never change what a placed order
+    // says it shipped to. All nullable: an order created without an
+    // addressId (see OrderRequestDTO) simply has no shipping snapshot.
+    private String shippingFullName;
+    private String shippingPhone;
+    private String shippingAddressLine1;
+    private String shippingAddressLine2;
+    private String shippingCity;
+    private String shippingState;
+    private String shippingPostalCode;
+    private String shippingCountry;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<OrderItem> items;
 

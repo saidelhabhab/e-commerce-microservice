@@ -174,7 +174,7 @@ type OpenMenu = 'none' | 'user' | 'notifications' | 'lang' | 'categories' | 'mob
                   <button type="button" (click)="setLang(l)"
                           class="flex w-full items-center justify-between px-4 py-2 text-sm hover:bg-primary-tint"
                           [class.text-primary]="i18n.lang() === l" [class.font-semibold]="i18n.lang() === l">
-                    {{ l === 'en' ? 'English' : 'Français' }}
+                    {{ l === 'en' ? 'English' : l === 'fr' ? 'Français' : 'العربية' }}
                   </button>
                 }
               </div>
@@ -267,7 +267,7 @@ type OpenMenu = 'none' | 'user' | 'notifications' | 'lang' | 'categories' | 'mob
 })
 export class NavbarComponent implements OnDestroy {
   readonly categories: ProductCategory[] = PRODUCT_CATEGORIES;
-  readonly langs: LangCode[] = ['en', 'fr'];
+  readonly langs: LangCode[] = ['en', 'fr', 'ar'];
 
   readonly open = signal<OpenMenu>('none');
   readonly cartCount = computed(() => this.cartService.cart()?.items?.length ?? 0);

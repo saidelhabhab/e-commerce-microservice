@@ -8,54 +8,55 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { UserService } from '../../../core/services/user.service';
+import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-register',
   standalone: true,
   imports: [
     CommonModule, ReactiveFormsModule, RouterLink,
-    MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule,
+    MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, TranslatePipe,
   ],
   template: `
     <div class="auth-shell">
       <div class="card">
         <span class="brand-mark"></span>
-        <h1>Create your account</h1>
-        <p>Registers you with our identity provider and sends a verification email.</p>
+        <h1>{{ 'auth.registerTitle' | translate }}</h1>
+        <p>{{ 'auth.registerNotice' | translate }}</p>
 
         <form [formGroup]="form" (ngSubmit)="submit()">
           <mat-form-field appearance="outline">
-            <mat-label>Username</mat-label>
+            <mat-label>{{ 'auth.username' | translate }}</mat-label>
             <input matInput formControlName="username" required>
           </mat-form-field>
 
           <mat-form-field appearance="outline">
-            <mat-label>Email</mat-label>
+            <mat-label>{{ 'auth.email' | translate }}</mat-label>
             <input matInput type="email" formControlName="email" required>
           </mat-form-field>
 
           <div class="row">
             <mat-form-field appearance="outline">
-              <mat-label>First name</mat-label>
+              <mat-label>{{ 'auth.firstName' | translate }}</mat-label>
               <input matInput formControlName="firstName" required>
             </mat-form-field>
             <mat-form-field appearance="outline">
-              <mat-label>Last name</mat-label>
+              <mat-label>{{ 'auth.lastName' | translate }}</mat-label>
               <input matInput formControlName="lastName" required>
             </mat-form-field>
           </div>
 
           <mat-form-field appearance="outline">
-            <mat-label>Password</mat-label>
+            <mat-label>{{ 'auth.password' | translate }}</mat-label>
             <input matInput type="password" formControlName="password" required minlength="6">
           </mat-form-field>
 
           <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || submitting()">
-            @if (submitting()) { Creating account… } @else { Create account }
+            @if (submitting()) { {{ 'auth.creatingAccount' | translate }} } @else { {{ 'auth.createAccount' | translate }} }
           </button>
         </form>
 
-        <p class="alt">Already have an account? <a routerLink="/login">Sign in</a></p>
+        <p class="alt">{{ 'auth.alreadyHaveAccount' | translate }} <a routerLink="/login">{{ 'nav.signIn' | translate }}</a></p>
       </div>
     </div>
   `,

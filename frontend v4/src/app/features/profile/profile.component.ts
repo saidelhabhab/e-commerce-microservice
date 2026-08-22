@@ -12,6 +12,7 @@ import { NotificationService } from '../../core/services/notification.service';
 import { UserService } from '../../core/services/user.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationDTO, UserProfileDTO } from '../../core/models/misc.model';
+import { AddressBookComponent } from './address-book/address-book.component';
 
 @Component({
   selector: 'app-profile',
@@ -19,7 +20,7 @@ import { NotificationDTO, UserProfileDTO } from '../../core/models/misc.model';
   imports: [
     CommonModule, ReactiveFormsModule,
     MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule,
-    LoadingComponent, EmptyStateComponent,
+    LoadingComponent, EmptyStateComponent, AddressBookComponent,
   ],
   template: `
     <h1 class="title">Your profile</h1>
@@ -56,6 +57,10 @@ import { NotificationDTO, UserProfileDTO } from '../../core/models/misc.model';
             @if (saving()) { Saving… } @else { Save changes }
           </button>
         </form>
+
+        <div class="card">
+          <app-address-book></app-address-book>
+        </div>
 
         <div class="card">
           <h2>Account type</h2>
@@ -161,8 +166,8 @@ export class ProfileComponent implements OnInit {
       next: (response) => {
         this.notifications.set(response.data.content);
       }
-    });  
-  }
+    }); 
+   }
 
   save(): void {
     this.saving.set(true);

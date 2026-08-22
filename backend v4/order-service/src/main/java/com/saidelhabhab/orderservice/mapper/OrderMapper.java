@@ -25,6 +25,14 @@ public interface OrderMapper {
    @Mapping(source = "status", target = "status")
     @Mapping(source = "createdAt", target = "createdAt")
     @Mapping(source = "items", target = "items")
+    @Mapping(source = "shippingFullName", target = "shippingFullName")
+    @Mapping(source = "shippingPhone", target = "shippingPhone")
+    @Mapping(source = "shippingAddressLine1", target = "shippingAddressLine1")
+    @Mapping(source = "shippingAddressLine2", target = "shippingAddressLine2")
+    @Mapping(source = "shippingCity", target = "shippingCity")
+    @Mapping(source = "shippingState", target = "shippingState")
+    @Mapping(source = "shippingPostalCode", target = "shippingPostalCode")
+    @Mapping(source = "shippingCountry", target = "shippingCountry")
     OrderResponseDTO toDto(Order order);
 
     List<OrderResponseDTO> toDtoList(List<Order> orders);

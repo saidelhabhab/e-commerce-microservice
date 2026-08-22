@@ -48,7 +48,7 @@ export class LoginComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.auth.isLoggedIn() && this.auth.hasValidToken()) {
-      this.router.navigateByUrl('/products');
+      this.router.navigateByUrl('/');
     }
   }
 }

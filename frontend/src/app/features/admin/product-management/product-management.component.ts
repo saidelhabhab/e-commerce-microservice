@@ -17,6 +17,9 @@ import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LoadingComponent } from '../../../shared/components/loading/loading.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { RichTextEditorComponent } from '../../../shared/components/rich-text-editor/rich-text-editor.component';
+import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
+import { I18nService } from '../../../core/services/i18n.service';
 import { ProductService } from '../../../core/services/product.service';
 import {
   PRODUCT_CATEGORIES,
@@ -58,13 +61,13 @@ interface GalleryItem {
     CommonModule, ReactiveFormsModule, DragDropModule,
     MatTableModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
     MatSelectModule, MatCheckboxModule, MatSlideToggleModule, MatExpansionModule, MatTooltipModule,
-    LoadingComponent,
+    LoadingComponent, RichTextEditorComponent, TranslatePipe,
   ],
   template: `
     <div class="header">
-      <h1>Products</h1>
+      <h1>{{ 'admin.products.title' | translate }}</h1>
       <button mat-flat-button color="primary" (click)="startCreate()">
-        <mat-icon>add</mat-icon> New product
+        <mat-icon>add</mat-icon> {{ 'admin.products.newProduct' | translate }}
       </button>
     </div>
 
@@ -75,7 +78,7 @@ interface GalleryItem {
 
           <!-- ================= BASIC INFORMATION ================= -->
           <section class="panel">
-            <h2>Basic information</h2>
+            <h2>{{ 'admin.products.basicInfo' | translate }}</h2>
             <div class="grid-2">
               <mat-form-field appearance="outline"><mat-label>Name</mat-label><input matInput formControlName="name" required></mat-form-field>
               <mat-form-field appearance="outline"><mat-label>Brand</mat-label><input matInput formControlName="brand"></mat-form-field>
@@ -87,10 +90,10 @@ interface GalleryItem {
               </mat-form-field>
               <mat-form-field appearance="outline"><mat-label>Barcode</mat-label><input matInput formControlName="barcode"></mat-form-field>
             </div>
-            <mat-form-field appearance="outline" class="full">
-              <mat-label>Description</mat-label>
-              <textarea matInput rows="3" formControlName="description"></textarea>
-            </mat-form-field>
+            <div class="field-block full">
+              <label class="field-label">{{ 'admin.products.description' | translate }}</label>
+              <app-rich-text-editor formControlName="description"></app-rich-text-editor>
+            </div>
           </section>
 
           <!-- ================= IMAGES ================= -->
@@ -152,7 +155,7 @@ interface GalleryItem {
           <section class="panel">
             <div class="panel-title-row">
               <h2>Pricing &amp; inventory</h2>
-              <mat-slide-toggle formControlName="hasVariants">This product has variants</mat-slide-toggle>
+              <mat-slide-toggle formControlName="hasVariants">{{ 'admin.products.hasVariants' | translate }}</mat-slide-toggle>
             </div>
 
             @if (!form.controls.hasVariants.value) {
@@ -165,7 +168,7 @@ interface GalleryItem {
             } @else {
               <div class="variants-section">
                 @if (variantsMissing()) {
-                  <p class="field-error">At least one variant is required when variants are enabled.</p>
+                  <p class="field-error">{{ 'admin.products.variantRequired' | translate }}</p>
                 }
 
                 <div class="variants-list" cdkDropList (cdkDropListDropped)="dropVariant($event)">
@@ -194,24 +197,24 @@ interface GalleryItem {
                 </div>
 
                 <button mat-stroked-button type="button" (click)="addVariant()">
-                  <mat-icon>add</mat-icon> Add variant
+                  <mat-icon>add</mat-icon> {{ 'admin.products.addVariant' | translate }}
                 </button>
               </div>
             }
 
             <div class="stock-summary">
-              <span>Total stock</span>
+              <span>{{ 'admin.products.totalStock' | translate }}</span>
               <span class="mono">{{ totalStock() }}</span>
             </div>
           </section>
 
           <!-- ================= SEO ================= -->
           <mat-expansion-panel class="panel panel--seo">
-            <mat-expansion-panel-header><mat-panel-title>SEO</mat-panel-title></mat-expansion-panel-header>
+            <mat-expansion-panel-header><mat-panel-title>{{ 'admin.products.seo' | translate }}</mat-panel-title></mat-expansion-panel-header>
             <div class="grid-1">
-              <mat-form-field appearance="outline"><mat-label>Meta title</mat-label><input matInput formControlName="metaTitle"></mat-form-field>
-              <mat-form-field appearance="outline"><mat-label>Meta description</mat-label><textarea matInput rows="2" formControlName="metaDescription"></textarea></mat-form-field>
-              <mat-form-field appearance="outline"><mat-label>Slug</mat-label><input matInput formControlName="slug"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>{{ 'admin.products.metaTitle' | translate }}</mat-label><input matInput formControlName="metaTitle"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>{{ 'admin.products.metaDescription' | translate }}</mat-label><textarea matInput rows="2" formControlName="metaDescription"></textarea></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>{{ 'admin.products.slug' | translate }}</mat-label><input matInput formControlName="slug"></mat-form-field>
             </div>
           </mat-expansion-panel>
 
@@ -235,16 +238,16 @@ interface GalleryItem {
           </section>
 
           <div class="panel-actions">
-            <button mat-button type="button" (click)="cancelForm()">Cancel</button>
+            <button mat-button type="button" (click)="cancelForm()">{{ 'common.cancel' | translate }}</button>
             <button mat-flat-button color="primary" type="submit" [disabled]="!canSubmit() || saving()">
-              @if (saving()) { Saving… } @else { Save }
+              @if (saving()) { {{ 'common.saving' | translate }} } @else { {{ 'common.save' | translate }} }
             </button>
           </div>
         </div>
 
         <!-- ================= LIVE PREVIEW ================= -->
         <aside class="preview-panel">
-          <span class="count-hint">Live preview</span>
+          <span class="count-hint">{{ 'admin.products.livePreview' | translate }}</span>
           <div class="preview-card">
             <div class="preview-image">
               @if (previewImageUrl()) {
@@ -301,23 +304,23 @@ interface GalleryItem {
           </td>
         </ng-container>
         <ng-container matColumnDef="name">
-          <th mat-header-cell *matHeaderCellDef>Name</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.products.colName' | translate }}</th>
           <td mat-cell *matCellDef="let p">{{ p.name }}</td>
         </ng-container>
         <ng-container matColumnDef="category">
-          <th mat-header-cell *matHeaderCellDef>Category</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.products.colCategory' | translate }}</th>
           <td mat-cell *matCellDef="let p"><span class="spec-chip">{{ p.category }}</span></td>
         </ng-container>
         <ng-container matColumnDef="price">
-          <th mat-header-cell *matHeaderCellDef>Price</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.products.colPrice' | translate }}</th>
           <td mat-cell *matCellDef="let p" class="mono">{{ p.effectivePrice | number: '1.2-2' }} MAD</td>
         </ng-container>
         <ng-container matColumnDef="stock">
-          <th mat-header-cell *matHeaderCellDef>Stock</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.products.colStock' | translate }}</th>
           <td mat-cell *matCellDef="let p" class="mono">{{ p.totalQuantity }}</td>
         </ng-container>
         <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.products.colStatus' | translate }}</th>
           <td mat-cell *matCellDef="let p"><span class="spec-chip" [class]="statusClass(p.status)">{{ p.status }}</span></td>
         </ng-container>
         <ng-container matColumnDef="actions">
@@ -334,8 +337,8 @@ interface GalleryItem {
   `,
   styles: [`
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-    h1 { font-family: var(--font-display); font-size: 24px; color: #fff; margin: 0; }
-    h2 { font-family: var(--font-display); font-size: 16px; color: #fff; margin: 0 0 16px; }
+    h1 { font-family: var(--font-display); font-size: 24px; color: var(--color-admin-ink); margin: 0; }
+    h2 { font-family: var(--font-display); font-size: 16px; color: var(--color-admin-ink); margin: 0 0 16px; }
 
     .editor { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; margin-bottom: 24px; }
     .editor-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -343,35 +346,37 @@ interface GalleryItem {
     .panel { background: var(--color-admin-surface); border: 1px solid var(--color-admin-border); border-radius: var(--radius-lg); padding: 20px; }
     .panel--seo { padding: 0; }
     ::ng-deep .panel--seo .mat-expansion-panel-body { padding: 0 20px 20px; }
-    ::ng-deep .panel--seo .mat-expansion-panel-header-title { color: #fff; font-family: var(--font-display); font-size: 16px; }
+    ::ng-deep .panel--seo .mat-expansion-panel-header-title { color: var(--color-admin-ink); font-family: var(--font-display); font-size: 16px; }
 
     .panel-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
     .panel-title-row h2 { margin: 0; }
-    .count-hint { font-size: 12px; color: #9297A6; }
+    .count-hint { font-size: 12px; color: var(--color-admin-ink-muted); }
 
     .grid-1 { display: grid; grid-template-columns: 1fr; gap: 12px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .full { width: 100%; margin-top: 4px; }
+    .field-block { margin-top: 4px; }
+    .field-label { display: block; font-size: 12px; color: var(--color-admin-ink-muted); margin-bottom: 6px; }
     .field-error { color: var(--color-danger); font-size: 12px; margin: 0 0 12px; }
 
     .panel-actions { display: flex; justify-content: flex-end; gap: 8px; }
     .table { width: 100%; background: var(--color-admin-surface); border-radius: var(--radius-lg); overflow: hidden; }
-    ::ng-deep .table .mat-mdc-header-cell { color: #9297A6; border-color: var(--color-admin-border); }
-    ::ng-deep .table .mat-mdc-cell { color: #E4E7EC; border-color: var(--color-admin-border); }
+    ::ng-deep .table .mat-mdc-header-cell { color: var(--color-admin-ink-muted); border-color: var(--color-admin-border); }
+    ::ng-deep .table .mat-mdc-cell { color: var(--color-admin-ink); border-color: var(--color-admin-border); }
     .actions { display: flex; gap: 4px; }
-    ::ng-deep .mat-mdc-form-field { color: #fff; }
+    ::ng-deep .mat-mdc-form-field { color: var(--color-admin-ink); }
     .mono { font-variant-numeric: tabular-nums; }
 
     /* ---- Images ---- */
     .dropzone {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
       padding: 28px; border: 1.5px dashed var(--color-admin-border); border-radius: var(--radius-md);
-      color: #9297A6; font-size: 13px; cursor: pointer; margin-bottom: 14px; transition: border-color .15s, background .15s;
+      color: var(--color-admin-ink-muted); font-size: 13px; cursor: pointer; margin-bottom: 14px; transition: border-color .15s, background .15s;
     }
-    .dropzone mat-icon { font-size: 28px; width: 28px; height: 28px; color: #9297A6; }
+    .dropzone mat-icon { font-size: 28px; width: 28px; height: 28px; color: var(--color-admin-ink-muted); }
     .dropzone--active { border-color: var(--color-primary); background: rgba(47,111,237,0.06); }
     .dropzone--disabled { opacity: 0.5; cursor: not-allowed; }
-    .hint { display: block; font-size: 11px; color: #6b7080; }
+    .hint { display: block; font-size: 11px; color: var(--color-admin-ink-muted); }
 
     .gallery-list { display: flex; flex-wrap: wrap; gap: 12px; }
     .gallery-item {
@@ -382,15 +387,15 @@ interface GalleryItem {
     }
     .gallery-item.cdk-drag-preview { box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
     .gallery-item.cdk-drag-placeholder { opacity: 0.3; }
-    .gallery-item--primary { border-color: #E7A33E; }
+    .gallery-item--primary { border-color: var(--color-accent); }
     .thumb { width: 72px; height: 72px; border-radius: var(--radius-sm); object-fit: cover; background: var(--color-admin-surface); }
-    .thumb-label { font-size: 10px; color: #9297A6; text-align: center; max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .badge { display: block; color: #E7A33E; font-size: 9px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .thumb-label { font-size: 10px; color: var(--color-admin-ink-muted); text-align: center; max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badge { display: block; color: var(--color-accent); font-size: 9px; text-transform: uppercase; letter-spacing: 0.04em; }
     .thumb-actions { display: flex; gap: 0; }
     .thumb-actions .mat-mdc-icon-button { width: 28px; height: 28px; padding: 0; line-height: 28px; }
     .thumb-actions .mat-icon { font-size: 16px; width: 16px; height: 16px; }
     .row-thumb { width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover; }
-    .row-thumb-empty { display: flex; align-items: center; justify-content: center; background: var(--color-admin-bg); color: #9297A6; }
+    .row-thumb-empty { display: flex; align-items: center; justify-content: center; background: var(--color-admin-bg); color: var(--color-admin-ink-muted); }
 
     /* ---- Variants ---- */
     .variants-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
@@ -401,25 +406,25 @@ interface GalleryItem {
     }
     .variant-row.cdk-drag-preview { box-shadow: 0 8px 24px rgba(0,0,0,0.4); background: var(--color-admin-surface); }
     .variant-row.cdk-drag-placeholder { opacity: 0.3; }
-    .drag-handle { color: #6b7080; cursor: grab; font-size: 18px; }
-    .v-sku { font-size: 11px; color: #6b7080; white-space: nowrap; }
+    .drag-handle { color: var(--color-admin-ink-muted); cursor: grab; font-size: 18px; }
+    .v-sku { font-size: 11px; color: var(--color-admin-ink-muted); white-space: nowrap; }
     .variant-actions { display: flex; gap: 0; }
-    .stock-summary { display: flex; justify-content: space-between; font-size: 13px; color: #9297A6; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--color-admin-border); }
+    .stock-summary { display: flex; justify-content: space-between; font-size: 13px; color: var(--color-admin-ink-muted); margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--color-admin-border); }
 
     /* ---- Live preview ---- */
     .preview-panel { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 10px; }
     .preview-card { background: var(--color-admin-surface); border: 1px solid var(--color-admin-border); border-radius: var(--radius-lg); padding: 16px; }
     .preview-image { width: 100%; aspect-ratio: 1; border-radius: var(--radius-md); background: var(--color-admin-bg); display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 12px; }
     .preview-image img { width: 100%; height: 100%; object-fit: cover; }
-    .preview-image mat-icon { color: #6b7080; font-size: 32px; width: 32px; height: 32px; }
-    .preview-brand { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #9297A6; margin: 0 0 2px; }
-    .preview-name { font-family: var(--font-display); font-size: 16px; color: #fff; margin: 0 0 10px; }
+    .preview-image mat-icon { color: var(--color-admin-ink-muted); font-size: 32px; width: 32px; height: 32px; }
+    .preview-brand { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-admin-ink-muted); margin: 0 0 2px; }
+    .preview-name { font-family: var(--font-display); font-size: 16px; color: var(--color-admin-ink); margin: 0 0 10px; }
     .preview-price-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .price-tag { font-family: var(--font-display); font-size: 15px; color: #fff; }
-    .price-old { font-size: 12px; color: #6b7080; text-decoration: line-through; }
+    .price-tag { font-family: var(--font-display); font-size: 15px; color: var(--color-admin-ink); }
+    .price-old { font-size: 12px; color: var(--color-admin-ink-muted); text-decoration: line-through; }
     .preview-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
     .preview-variants { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--color-admin-border); padding-top: 10px; }
-    .preview-variant-row { display: flex; justify-content: space-between; font-size: 11px; color: #9297A6; }
+    .preview-variant-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--color-admin-ink-muted); }
   `],
 })
 export class ProductManagementComponent implements OnInit {
@@ -428,6 +433,7 @@ export class ProductManagementComponent implements OnInit {
   private readonly productService = inject(ProductService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
+  private readonly i18n = inject(I18nService);
   
 
   readonly categories = PRODUCT_CATEGORIES;
@@ -682,15 +688,22 @@ export class ProductManagementComponent implements OnInit {
     this.clearStagedImages();
     this.existingImages.set(p.images ?? []);
 
-    this.variantsArray.clear();
-    (p.variants ?? []).forEach((v) => this.variantsArray.push(this.createVariantGroup(v)));
-
+    // form.reset(value) resets EVERY control on `form`, including nested
+    // FormArrays — for any control whose name isn't a key in `value`
+    // (like 'variants' here), Angular resets it to null recursively. That
+    // previously ran AFTER the variants array was populated below, which
+    // silently nulled every variant field back out while leaving the row
+    // *count* untouched — exactly "rows appear, values are null". Reset
+    // first, then populate variants after, so nothing clobbers them.
     this.form.reset({
       name: p.name, brand: p.brand ?? '', category: p.category, barcode: p.barcode ?? '', description: p.description ?? '',
       taxClass: p.taxClass ?? 'NONE', status: p.status ?? 'ACTIVE', visibility: p.visibility ?? 'PUBLIC',
       hasVariants: p.hasVariants, price: p.price ?? 0, oldPrice: p.oldPrice ?? 0, discount: p.discount ?? 0,
       quantity: p.quantity ?? 0, metaTitle: p.metaTitle ?? '', metaDescription: p.metaDescription ?? '', slug: p.slug ?? '',
     });
+
+    this.variantsArray.clear();
+    (p.variants ?? []).forEach((v) => this.variantsArray.push(this.createVariantGroup(v)));
 
     this.updateProductValidators();
     this.formOpen.set(true);
@@ -974,7 +987,7 @@ export class ProductManagementComponent implements OnInit {
         this.saving.set(false);
         this.formOpen.set(false);
         this.clearStagedImages();
-        this.snackBar.open(id ? 'Product updated' : 'Product created', 'Dismiss', { duration: 2500 });
+        this.snackBar.open(id ? this.i18n.t('admin.products.updated') : this.i18n.t('admin.products.created'), this.i18n.t('common.dismiss'), { duration: 2500 });
         this.load();
       },
       error: (err) => {
@@ -987,13 +1000,13 @@ export class ProductManagementComponent implements OnInit {
 
   remove(p: ProductResponseDTO): void {
     const ref = this.dialog.open(ConfirmDialogComponent, {
-      data: { title: 'Delete product', message: `Delete "${p.name}"? This cannot be undone.`, danger: true, confirmLabel: 'Delete' },
+      data: { title: this.i18n.t('admin.products.deleteTitle'), message: `Delete "${p.name}"? ${this.i18n.t('admin.products.deleteMessage')}`, danger: true, confirmLabel: this.i18n.t('common.delete') },
     });
 
     ref.afterClosed().subscribe((confirmed) => {
       if (!confirmed) return;
       this.productService.delete(p.productId).subscribe(() => {
-        this.snackBar.open('Product deleted', 'Dismiss', { duration: 2500 });
+        this.snackBar.open(this.i18n.t('admin.products.deleted'), this.i18n.t('common.dismiss'), { duration: 2500 });
         this.load();
       });
     });

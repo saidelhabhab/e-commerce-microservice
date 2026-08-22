@@ -10,11 +10,20 @@ import { CartService } from '../../../core/services/cart.service';
 import { ProductService } from '../../../core/services/product.service';
 import { WishlistService } from '../../../core/services/wishlist.service';
 import { ProductResponseDTO, ProductVariantDTO } from '../../../core/models/product.model';
+import { StarRatingComponent } from '../../../shared/components/star-rating/star-rating.component';
+import { ReviewStore } from '../../reviews/store/review.store';
+import { RatingSummaryComponent } from '../../reviews/components/rating-summary/rating-summary.component';
+import { ReviewCardComponent } from '../../reviews/components/review-card/review-card.component';
+import { ReviewFormComponent } from '../../reviews/components/review-form/review-form.component';
+import { ReviewDTO, ReviewRequest } from '../../reviews/models/review.model';
 
 @Component({
   selector: 'app-product-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, LoadingComponent],
+  imports: [
+    CommonModule, RouterLink, MatButtonModule, MatIconModule, LoadingComponent,
+    StarRatingComponent, RatingSummaryComponent, ReviewCardComponent, ReviewFormComponent,
+  ],
   template: `
     @if (loading()) {
 
@@ -57,6 +66,12 @@ import { ProductResponseDTO, ProductVariantDTO } from '../../../core/models/prod
 
             <h1>{{ p.name }}</h1>
 
+            @if ((p.ratingCount ?? 0) > 0) {
+              <a href="#reviews" class="mb-2 inline-block">
+                <app-star-rating [average]="p.averageRating" [count]="p.ratingCount" [size]="4"></app-star-rating>
+              </a>
+            }
+
             <div class="price-row">
 
               <span class="mono price">
@@ -78,9 +93,7 @@ import { ProductResponseDTO, ProductVariantDTO } from '../../../core/models/prod
             </div>
 
             @if (p.description) {
-              <p class="description">
-                {{ p.description }}
-              </p>
+              <div class="description" [innerHTML]="p.description"></div>
             }
 
             @if (p.hasVariants && p.variants?.length) {
@@ -126,6 +139,9 @@ import { ProductResponseDTO, ProductVariantDTO } from '../../../core/models/prod
                 <span class="spec-chip spec-chip--success">
                   In stock
                 </span>
+                <span class="spec-chip">
+                  Available: {{ availableQuantity() }}
+                </span>
               } @else {
                 <span class="spec-chip spec-chip--danger">
                   Out of stock
@@ -168,6 +184,72 @@ import { ProductResponseDTO, ProductVariantDTO } from '../../../core/models/prod
 
         </div>
 
+        <!-- ============ REVIEWS & RATINGS ============ -->
+        <section id="reviews" class="mt-12 border-t border-border pt-10">
+          <h2 class="font-display text-xl font-bold text-ink">Ratings &amp; reviews</h2>
+
+          <div class="mt-5">
+            <app-rating-summary
+              [average]="reviewStore.averageRating()"
+              [total]="reviewStore.totalReviews()"
+              [bars]="reviewStore.distributionBars()"
+            ></app-rating-summary>
+          </div>
+
+          <div class="mt-8 max-w-xl">
+            @if (!auth.isLoggedIn()) {
+              <div class="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-ink-muted">
+                <a routerLink="/login" class="font-semibold text-primary hover:underline">Sign in</a>
+                to write a review.
+              </div>
+            } @else if (reviewStore.eligibilityLoading()) {
+              <div class="h-24 animate-pulse rounded-xl bg-bg"></div>
+            } @else if (reviewStore.eligibility()?.purchased) {
+              <app-review-form
+                [productId]="p.productId"
+                [existingReview]="reviewStore.eligibility()?.existingReview ?? null"
+                (submitted)="onReviewSubmit($event)"
+              ></app-review-form>
+            } @else {
+              <div class="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-ink-muted">
+                You need to purchase this product before writing a review.
+              </div>
+            }
+          </div>
+
+          <div class="mt-8 flex flex-col gap-3">
+            @if (reviewStore.error()) {
+              <p class="rounded-lg border border-danger bg-danger-tint px-4 py-3 text-sm text-danger">{{ reviewStore.error() }}</p>
+            }
+
+            @if (reviewStore.loading() && reviewStore.reviews().length === 0) {
+              @for (i of [1, 2, 3]; track i) {
+                <div class="h-28 animate-pulse rounded-xl bg-bg"></div>
+              }
+            } @else if (reviewStore.reviews().length === 0) {
+              <p class="py-8 text-center text-sm text-ink-faint">No reviews yet — be the first to share your thoughts.</p>
+            } @else {
+              @for (r of reviewStore.reviews(); track r.id) {
+                <app-review-card
+                  [review]="r"
+                  [isOwner]="r.id === reviewStore.eligibility()?.existingReview?.id"
+                  (edit)="scrollToReviewForm()"
+                  (delete)="onReviewDelete($event)"
+                ></app-review-card>
+              }
+
+              @if (reviewStore.hasMore()) {
+                <div class="mt-2 flex justify-center">
+                  <button type="button" (click)="reviewStore.loadMore()" [disabled]="reviewStore.loading()"
+                          class="rounded-full border border-border px-5 py-2 text-sm font-medium text-ink hover:border-primary hover:text-primary disabled:opacity-50">
+                    {{ reviewStore.loading() ? 'Loading…' : 'Load more reviews' }}
+                  </button>
+                </div>
+              }
+            }
+          </div>
+        </section>
+
       } @else {
 
         <p>Product not found.</p>
@@ -192,6 +274,15 @@ import { ProductResponseDTO, ProductVariantDTO } from '../../../core/models/prod
     .price { font-size: 24px; font-weight: 700; }
     .old-price { color: var(--color-ink-faint); text-decoration: line-through; }
     .description { color: var(--color-ink-muted); line-height: 1.6; margin-bottom: 20px; }
+    .description :is(h1,h2,h3,h4,h5,h6) { font-family: var(--font-display); color: var(--color-ink); margin: 16px 0 8px; line-height: 1.3; }
+    .description h1 { font-size: 22px; } .description h2 { font-size: 19px; } .description h3 { font-size: 17px; }
+    .description h4,.description h5,.description h6 { font-size: 15px; }
+    .description p { margin: 0 0 10px; }
+    .description ul,.description ol { margin: 0 0 10px; padding-left: 22px; }
+    .description li { margin-bottom: 4px; }
+    .description a { color: var(--color-primary); }
+    .description img { max-width: 100%; border-radius: var(--radius-sm); margin: 8px 0; }
+    .description blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--color-border); color: var(--color-ink-faint); }
     .variants { margin-bottom: 20px; }
     .variants-label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 8px; }
     .variant-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -226,6 +317,18 @@ export class ProductDetailComponent implements OnInit {
     return p.inStock;
   });
 
+  // Mirrors inventory-service's sellable quantity (kept in sync via the
+  // inventory-sync call on every reserve/confirm/release/admin stock
+  // change), so this is trustworthy enough to gate "Add to cart" against —
+  // the backend still re-checks at order time regardless.
+  readonly availableQuantity = computed(() => {
+    const p = this.product();
+    if (!p) return 0;
+    const v = this.selectedVariant();
+    if (v) return v.quantity ?? 0;
+    return p.quantity ?? 0;
+  });
+
   readonly canAddToCart = computed(() => {
     const p = this.product();
     if (!p) return false;
@@ -238,8 +341,9 @@ export class ProductDetailComponent implements OnInit {
     private productService: ProductService,
     private cartService: CartService,
     public wishlistService: WishlistService,
-    private auth: AuthService,
+    public auth: AuthService,
     private snackBar: MatSnackBar,
+    public reviewStore: ReviewStore,
   ) {}
 
   ngOnInit(): void {
@@ -248,6 +352,7 @@ export class ProductDetailComponent implements OnInit {
     }
 
     const id = this.route.snapshot.paramMap.get('id')!;
+    this.reviewStore.load(id);
     this.productService.getById(id).subscribe({
       next: (p) => {
         this.product.set(p);
@@ -300,5 +405,35 @@ export class ProductDetailComponent implements OnInit {
     if (this.auth.isLoggedIn()) return true;
     this.auth.login();
     return false;
+  }
+
+  onReviewSubmit(event: { req: ReviewRequest; done: (ok: boolean) => void }): void {
+    this.reviewStore.submit(event.req, (ok) => {
+      event.done(ok);
+      if (ok) {
+        this.snackBar.open('Thanks for your review!', 'Dismiss', { duration: 3000 });
+        // Rating just changed — the sidebar/header stars on this page are
+        // still showing the pre-review snapshot fetched at page load.
+        const id = this.product()?.productId;
+        if (id) this.productService.getById(id).subscribe((p) => this.product.set(p));
+      }
+    });
+  }
+
+  onReviewDelete(reviewId: string): void {
+    if (!confirm('Delete this review?')) return;
+    this.reviewStore.delete(reviewId, (ok) => {
+      if (ok) {
+        this.snackBar.open('Review deleted', 'Dismiss', { duration: 2500 });
+        const id = this.product()?.productId;
+        if (id) this.productService.getById(id).subscribe((p) => this.product.set(p));
+      } else {
+        this.snackBar.open("Couldn't delete that review", 'Dismiss', { duration: 3000 });
+      }
+    });
+  }
+
+  scrollToReviewForm(): void {
+    document.querySelector('app-review-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 }

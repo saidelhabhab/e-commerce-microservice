@@ -14,6 +14,11 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Table(
+        uniqueConstraints = {
+                @UniqueConstraint(columnNames = {"customer_id", "status"})
+        }
+)
 public class Cart {
 
     @Id

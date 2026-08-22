@@ -16,18 +16,19 @@ import { RatingSummaryComponent } from '../../reviews/components/rating-summary/
 import { ReviewCardComponent } from '../../reviews/components/review-card/review-card.component';
 import { ReviewFormComponent } from '../../reviews/components/review-form/review-form.component';
 import { ReviewDTO, ReviewRequest } from '../../reviews/models/review.model';
+import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-product-detail',
   standalone: true,
   imports: [
     CommonModule, RouterLink, MatButtonModule, MatIconModule, LoadingComponent,
-    StarRatingComponent, RatingSummaryComponent, ReviewCardComponent, ReviewFormComponent,
+    StarRatingComponent, RatingSummaryComponent, ReviewCardComponent, ReviewFormComponent, TranslatePipe,
   ],
   template: `
     @if (loading()) {
 
-      <app-loading label="Loading product..."></app-loading>
+      <app-loading [label]="'common.loading' | translate"></app-loading>
 
     } @else {
 
@@ -93,9 +94,7 @@ import { ReviewDTO, ReviewRequest } from '../../reviews/models/review.model';
             </div>
 
             @if (p.description) {
-              <p class="description">
-                {{ p.description }}
-              </p>
+              <div class="description" [innerHTML]="p.description"></div>
             }
 
             @if (p.hasVariants && p.variants?.length) {
@@ -139,14 +138,14 @@ import { ReviewDTO, ReviewRequest } from '../../reviews/models/review.model';
 
               @if (currentStockOk()) {
                 <span class="spec-chip spec-chip--success">
-                  In stock
+                  {{ 'product.inStock' | translate }}
                 </span>
                 <span class="spec-chip">
                   Available: {{ availableQuantity() }}
                 </span>
               } @else {
                 <span class="spec-chip spec-chip--danger">
-                  Out of stock
+                  {{ 'product.outOfStock' | translate }}
                 </span>
               }
 
@@ -167,7 +166,7 @@ import { ReviewDTO, ReviewRequest } from '../../reviews/models/review.model';
                 (click)="addToCart(p)">
 
                 <mat-icon>shopping_bag</mat-icon>
-                Add to cart
+                {{ 'product.addToCart' | translate }}
 
               </button>
 
@@ -276,6 +275,15 @@ import { ReviewDTO, ReviewRequest } from '../../reviews/models/review.model';
     .price { font-size: 24px; font-weight: 700; }
     .old-price { color: var(--color-ink-faint); text-decoration: line-through; }
     .description { color: var(--color-ink-muted); line-height: 1.6; margin-bottom: 20px; }
+    .description :is(h1,h2,h3,h4,h5,h6) { font-family: var(--font-display); color: var(--color-ink); margin: 16px 0 8px; line-height: 1.3; }
+    .description h1 { font-size: 22px; } .description h2 { font-size: 19px; } .description h3 { font-size: 17px; }
+    .description h4,.description h5,.description h6 { font-size: 15px; }
+    .description p { margin: 0 0 10px; }
+    .description ul,.description ol { margin: 0 0 10px; padding-left: 22px; }
+    .description li { margin-bottom: 4px; }
+    .description a { color: var(--color-primary); }
+    .description img { max-width: 100%; border-radius: var(--radius-sm); margin: 8px 0; }
+    .description blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--color-border); color: var(--color-ink-faint); }
     .variants { margin-bottom: 20px; }
     .variants-label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 8px; }
     .variant-chips { display: flex; flex-wrap: wrap; gap: 8px; }

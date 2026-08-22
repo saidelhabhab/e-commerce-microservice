@@ -11,6 +11,7 @@ import { MatTableModule } from '@angular/material/table';
 import { LoadingComponent } from '../../../shared/components/loading/loading.component';
 import { InventoryService } from '../../../core/services/inventory.service';
 import { InventoryResponseDTO } from '../../../core/models/misc.model';
+import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-inventory-management',
@@ -24,28 +25,29 @@ import { InventoryResponseDTO } from '../../../core/models/misc.model';
     MatFormFieldModule,
     MatInputModule,
     LoadingComponent,
+    TranslatePipe,
   ],
   template: `
     <div class="header">
-      <h1>Inventory</h1>
+      <h1>{{ 'admin.inventory.title' | translate }}</h1>
     </div>
 
     <form [formGroup]="form" (ngSubmit)="addStock()" class="panel">
-      <h2>Add stock</h2>
+      <h2>{{ 'admin.inventory.addStock' | translate }}</h2>
 
       <div class="row">
         <mat-form-field appearance="outline">
-          <mat-label>Product ID</mat-label>
+          <mat-label>{{ 'admin.inventory.productId' | translate }}</mat-label>
           <input matInput formControlName="productId" required />
         </mat-form-field>
 
         <mat-form-field appearance="outline">
-          <mat-label>Variant ID (optional)</mat-label>
+          <mat-label>{{ 'admin.inventory.variantIdOptional' | translate }}</mat-label>
           <input matInput type="number" formControlName="variantId" />
         </mat-form-field>
 
         <mat-form-field appearance="outline">
-          <mat-label>Quantity</mat-label>
+          <mat-label>{{ 'admin.inventory.quantity' | translate }}</mat-label>
           <input matInput type="number" formControlName="quantity" required />
         </mat-form-field>
 
@@ -56,58 +58,58 @@ import { InventoryResponseDTO } from '../../../core/models/misc.model';
           [disabled]="form.invalid || saving()"
         >
           @if (saving()) {
-            Adding…
+            {{ 'admin.inventory.adding' | translate }}
           } @else {
             <mat-icon>add</mat-icon>
-            Add stock
+            {{ 'admin.inventory.addStock' | translate }}
           }
         </button>
       </div>
     </form>
 
     @if (loading()) {
-      <app-loading label="Loading inventory…"></app-loading>
+      <app-loading [label]="'common.loading' | translate"></app-loading>
     } @else {
 
       <table mat-table [dataSource]="rows()" class="table">
 
         <ng-container matColumnDef="productId">
-          <th mat-header-cell *matHeaderCellDef>Product</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.inventory.colProduct' | translate }}</th>
           <td mat-cell *matCellDef="let r" class="mono">
             {{ r.productId }}
           </td>
         </ng-container>
 
         <ng-container matColumnDef="variantId">
-          <th mat-header-cell *matHeaderCellDef>Variant</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.inventory.colVariant' | translate }}</th>
           <td mat-cell *matCellDef="let r" class="mono">
             {{ r.variantId ?? '—' }}
           </td>
         </ng-container>
 
         <ng-container matColumnDef="available">
-          <th mat-header-cell *matHeaderCellDef>Available</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.inventory.colAvailable' | translate }}</th>
           <td mat-cell *matCellDef="let r" class="mono">
             {{ r.quantityAvailable }}
           </td>
         </ng-container>
 
         <ng-container matColumnDef="reserved">
-          <th mat-header-cell *matHeaderCellDef>Reserved</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.inventory.colReserved' | translate }}</th>
           <td mat-cell *matCellDef="let r" class="mono">
             {{ r.quantityReserved }}
           </td>
         </ng-container>
 
         <ng-container matColumnDef="effective">
-          <th mat-header-cell *matHeaderCellDef>Effective</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.inventory.colEffective' | translate }}</th>
           <td mat-cell *matCellDef="let r" class="mono">
             {{ r.effectiveStock }}
           </td>
         </ng-container>
 
         <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'admin.inventory.colStatus' | translate }}</th>
           <td mat-cell *matCellDef="let r">
             <span class="spec-chip" [class]="statusClass(r.status)">
               {{ r.status }}
@@ -129,7 +131,7 @@ import { InventoryResponseDTO } from '../../../core/models/misc.model';
     h1 {
       font-family: var(--font-display);
       font-size: 24px;
-      color: #fff;
+      color: var(--color-admin-ink);
       margin: 0;
     }
 
@@ -144,7 +146,7 @@ import { InventoryResponseDTO } from '../../../core/models/misc.model';
     .panel h2 {
       font-family: var(--font-display);
       font-size: 16px;
-      color: #fff;
+      color: var(--color-admin-ink);
       margin: 0 0 16px;
     }
 
@@ -168,12 +170,12 @@ import { InventoryResponseDTO } from '../../../core/models/misc.model';
     }
 
     ::ng-deep .table .mat-mdc-header-cell {
-      color: #9297A6;
+      color: var(--color-admin-ink-muted);
       border-color: var(--color-admin-border);
     }
 
     ::ng-deep .table .mat-mdc-cell {
-      color: #E4E7EC;
+      color: var(--color-admin-ink);
       border-color: var(--color-admin-border);
     }
   `]

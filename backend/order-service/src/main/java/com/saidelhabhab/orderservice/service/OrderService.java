@@ -2,8 +2,10 @@ package com.saidelhabhab.orderservice.service;
 
 import com.saidelhabhab.commonevents.EventType;
 import com.saidelhabhab.commonevents.NotificationEvent;
+import com.saidelhabhab.orderservice.client.AddressClient;
 import com.saidelhabhab.orderservice.client.InventoryClient;
 import com.saidelhabhab.orderservice.client.ProductClient;
+import com.saidelhabhab.orderservice.dto.AddressDTO;
 import com.saidelhabhab.orderservice.dto.OrderItemDTO;
 import com.saidelhabhab.orderservice.dto.OrderRequestDTO;
 import com.saidelhabhab.orderservice.dto.OrderResponseDTO;
@@ -17,6 +19,7 @@ import com.saidelhabhab.orderservice.exception.ProductUnavailableException;
 import com.saidelhabhab.orderservice.kafka.OrderEventPublisher;
 import com.saidelhabhab.orderservice.mapper.OrderMapper;
 import com.saidelhabhab.orderservice.repository.OrderRepository;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -42,6 +45,7 @@ public class OrderService {
     private final OrderRepository repository;
     private final ProductClient productClient;
     private final InventoryClient inventoryClient;
+    private final AddressClient addressClient;
     private final OrderMapper mapper;
     private final OrderEventPublisher publisher;
 
@@ -54,6 +58,17 @@ public class OrderService {
 
         Order order = new Order();
         order.setCustomerId(customerId);
+
+        // ---- Step 0: resolve + snapshot the shipping address first. ----
+        // Fails fast, before any product/inventory calls, so a bad address
+        // never leaves stock reserved. Mirrors how item price/name are
+        // fetched authoritatively from product-service rather than trusted
+        // from the client — the address is fetched from user-service and
+        // scoped to this customerId, so one customer can never snapshot
+        // another customer's saved address by guessing its id.
+        if (dto.getAddressId() != null) {
+            applyShippingAddress(order, customerId, dto.getAddressId());
+        }
 
         // ---- Step 1: resolve product + price for every line first. ----
         // No inventory is touched yet — this only reads product-service.
@@ -333,6 +348,25 @@ public class OrderService {
                         .message("Votre commande a été livrée")
                         .build()
         );
+    }
+
+    private void applyShippingAddress(Order order, UUID customerId, UUID addressId) {
+
+        AddressDTO address;
+        try {
+            address = addressClient.getAddress(customerId, addressId);
+        } catch (FeignException.NotFound e) {
+            throw new RuntimeException("Selected shipping address was not found");
+        }
+
+        order.setShippingFullName(address.getFullName());
+        order.setShippingPhone(address.getPhone());
+        order.setShippingAddressLine1(address.getAddressLine1());
+        order.setShippingAddressLine2(address.getAddressLine2());
+        order.setShippingCity(address.getCity());
+        order.setShippingState(address.getState());
+        order.setShippingPostalCode(address.getPostalCode());
+        order.setShippingCountry(address.getCountry());
     }
 
     private void requireStatus(Order order, OrderStatus expected, String message) {

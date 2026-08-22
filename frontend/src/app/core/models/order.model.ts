@@ -14,6 +14,9 @@ export interface OrderItemDTO {
 // server-side from the JWT (see CurrentCustomerResolver in order-service).
 export interface OrderRequestDTO {
   items: OrderItemDTO[];
+  // Id of the CustomerAddress chosen at checkout. order-service fetches it
+  // authoritatively from user-service and snapshots it onto the order.
+  addressId?: string;
 }
 
 export interface DailyStat {
@@ -46,5 +49,16 @@ export interface OrderResponseDTO {
   status: OrderStatus;
   items: OrderItemDTO[];
   createdAt?: string;
+
+  // Shipping address snapshot — undefined when the order was placed
+  // without an addressId.
+  shippingFullName?: string;
+  shippingPhone?: string;
+  shippingAddressLine1?: string;
+  shippingAddressLine2?: string;
+  shippingCity?: string;
+  shippingState?: string;
+  shippingPostalCode?: string;
+  shippingCountry?: string;
 }
 

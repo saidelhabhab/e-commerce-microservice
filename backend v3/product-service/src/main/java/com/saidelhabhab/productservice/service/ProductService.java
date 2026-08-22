@@ -14,6 +14,7 @@ import com.saidelhabhab.productservice.mapper.ProductMapper;
 import com.saidelhabhab.productservice.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang.StringUtils;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import java.util.UUID;
 
@@ -35,6 +37,7 @@ public class ProductService {
     private final ProductMapper mapper;
     private final InventoryClient inventoryClient;
     private final ProductImageService imageService;
+    private final ReviewService reviewService;
 
 
     @Transactional
@@ -49,7 +52,47 @@ public class ProductService {
         Product product = mapper.toEntity(dto);
 
         product.setProductId(UUID.randomUUID());
+
+        // Barcode
+        if (StringUtils.isBlank(dto.getBarcode())) {
+
+            String barcode;
+
+            do {
+                barcode = generateBarcode();
+            } while (repository.existsByBarcode(barcode));
+
+            product.setBarcode(barcode);
+
+        } else {
+
+            if (repository.existsByBarcode(dto.getBarcode())) {
+                throw new RuntimeException("Barcode already exists");
+            }
+
+            product.setBarcode(dto.getBarcode());
+        }
+
+        // Slug
         product.setSlug(generateSlug(dto.getName()));
+
+        // Meta Title
+                if (StringUtils.isBlank(dto.getMetaTitle())) {
+                    product.setMetaTitle(dto.getName());
+                } else {
+                    product.setMetaTitle(dto.getMetaTitle());
+                }
+
+        // Meta Description
+                if (StringUtils.isBlank(dto.getMetaDescription())) {
+                    product.setMetaDescription(
+                            dto.getDescription().length() > 160
+                                    ? dto.getDescription().substring(0, 160)
+                                    : dto.getDescription()
+                    );
+                } else {
+                    product.setMetaDescription(dto.getMetaDescription());
+                }
 
         if (dto.getStatus() != null) {
             product.setStatus(dto.getStatus());
@@ -139,13 +182,25 @@ public class ProductService {
                 stock.setProductId(productId);
                 stock.setVariantId(variantId);
                 stock.setQuantity(quantity);
-                inventoryClient.addStock(stock);
+                inventoryClient.seedStock(stock);
             }
         } catch (Exception e) {
             log.warn("Failed to sync inventory for product {} (variant {}) — product was still created. " +
                             "Stock will need to be added manually or reconciled once inventory-service is reachable.",
                     productId, variantId, e);
         }
+    }
+
+    private String generateBarcode() {
+
+        String barcode;
+
+        do {
+            barcode = String.format("%013d",
+                    ThreadLocalRandom.current().nextLong(1000000000000L, 9999999999999L));
+        } while (repository.existsByBarcode(barcode));
+
+        return barcode;
     }
 
     // GET ALL
@@ -160,7 +215,9 @@ public class ProductService {
     @Transactional(readOnly = true)
     public ProductResponseDTO getById(UUID productId) {
         Product product = findOrThrow(productId);
-        return mapper.toDto(product);
+        ProductResponseDTO dto = mapper.toDto(product);
+        dto.setRatingDistribution(reviewService.getRatingDistribution(productId));
+        return dto;
     }
 
     // UPDATE
@@ -176,14 +233,23 @@ public class ProductService {
         String oldName = product.getName();
         String oldBarcode = product.getBarcode();
 
-        // =========================
-        // BARCODE VALIDATION (before overwrite)
-        // =========================
-        if (dto.getBarcode() != null
-                && !Objects.equals(oldBarcode, dto.getBarcode())
-                && repository.existsByBarcode(dto.getBarcode())) {
 
-            throw new RuntimeException("Barcode already exists");
+        // =========================
+        // BARCODE HANDLING
+        // =========================
+        if (StringUtils.isBlank(dto.getBarcode())) {
+
+            // Frontend left barcode empty → keep the current one
+            dto.setBarcode(oldBarcode);
+
+        } else {
+
+            // User entered a new barcode
+            if (!Objects.equals(oldBarcode, dto.getBarcode())
+                    && repository.existsByBarcode(dto.getBarcode())) {
+
+                throw new RuntimeException("Barcode already exists");
+            }
         }
 
         // =========================
@@ -367,6 +433,36 @@ public class ProductService {
     public void recordSale(UUID productId, int quantity) {
         Product product = findOrThrow(productId);
         product.setSalesCount(product.getSalesCount() + quantity);
+        repository.save(product);
+    }
+
+    // =========================
+    // INVENTORY SYNC
+    // =========================
+    // inventory-service owns quantityAvailable; this makes Product/Variant.quantity
+    // (what the storefront actually reads) a mirror of it instead of an
+    // independently-editable copy that can drift — that drift was the
+    // original bug ("Inventory Available = 10, Product Quantity = 50").
+    @CacheEvict(value = "product", key = "#productId")
+    @Transactional
+    public void syncQuantityFromInventory(UUID productId, Long variantId, Integer quantityAvailable) {
+        Product product = findOrThrow(productId);
+
+        if (variantId == null) {
+            product.setQuantity(quantityAvailable);
+            product.setInStock(quantityAvailable != null && quantityAvailable > 0);
+        } else {
+            ProductVariant variant = product.getVariants().stream()
+                    .filter(v -> variantId.equals(v.getId()))
+                    .findFirst()
+                    .orElseThrow(() -> new ProductNotFoundException(productId));
+            variant.setQuantity(quantityAvailable);
+            // Simple products use `inStock` directly; variant products are
+            // considered in stock as long as at least one variant has stock.
+            product.setInStock(product.getVariants().stream()
+                    .anyMatch(v -> v.getQuantity() != null && v.getQuantity() > 0));
+        }
+
         repository.save(product);
     }
 

@@ -29,9 +29,6 @@
   --color-success-tint: #E5F7EF;
   --color-danger: #E1483D;
   --color-danger-tint: #FDEAE9;
-  --color-admin-bg: #12131A;
-  --color-admin-surface: #1B1D27;
-  --color-admin-border: #2C2F3D;
 
   --font-display: 'Sora', sans-serif;
   --font-body: 'Inter', sans-serif;
@@ -77,6 +74,116 @@ html.dark {
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+// ============================================================
+// ADMIN THEME — deliberately separate from the storefront's
+// html.dark toggle above: scoped to .admin-shell (the
+// AdminLayoutComponent root) via [data-theme], set by
+// AdminThemeService. Switching one never affects the other, per
+// "do not affect the public storefront design" — a customer
+// browsing in dark mode and an admin working in light mode (or
+// vice versa) are fully independent.
+//
+// Light is the new addition here; dark reuses the exact values
+// the admin sidebar already always rendered with, so existing
+// admins see zero visual change until they opt into light.
+// ============================================================
+.admin-shell {
+  --color-admin-bg: #F7F8FA;
+  --color-admin-surface: #FFFFFF;
+  --color-admin-surface-raised: #FFFFFF;
+  --color-admin-border: #E4E7EC;
+  --color-admin-ink: #12131A;
+  --color-admin-ink-muted: #5B5F6B;
+  --color-admin-ink-faint: #8B8F9B;
+  --color-admin-shadow-sm: 0 1px 2px rgba(18, 19, 26, 0.06);
+  --color-admin-shadow-md: 0 4px 16px rgba(18, 19, 26, 0.08);
+  color-scheme: light;
+}
+
+.admin-shell[data-theme='dark'] {
+  --color-admin-bg: #12131A;
+  --color-admin-surface: #1B1D27;
+  --color-admin-surface-raised: #21232F;
+  --color-admin-border: #2C2F3D;
+  --color-admin-ink: #F2F3F7;
+  --color-admin-ink-muted: #A6AAB6;
+  --color-admin-ink-faint: #6E7280;
+  --color-admin-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --color-admin-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+// Angular Material dialogs/menus/autocomplete panels render through the CDK
+// overlay, appended directly to <body> — a sibling of .admin-shell in the
+// real DOM, not a descendant — so the scoped variables above never cascade
+// into them on their own. AdminLayoutComponent mirrors its current theme
+// onto body[data-admin-theme] only while mounted (and removes it on
+// destroy), so this never applies to a storefront dialog a customer opens.
+body[data-admin-theme='light'] .cdk-overlay-container {
+  --color-admin-bg: #F7F8FA;
+  --color-admin-surface: #FFFFFF;
+  --color-admin-surface-raised: #FFFFFF;
+  --color-admin-border: #E4E7EC;
+  --color-admin-ink: #12131A;
+  --color-admin-ink-muted: #5B5F6B;
+  --color-admin-ink-faint: #8B8F9B;
+}
+
+body[data-admin-theme='dark'] .cdk-overlay-container {
+  --color-admin-bg: #12131A;
+  --color-admin-surface: #1B1D27;
+  --color-admin-surface-raised: #21232F;
+  --color-admin-border: #2C2F3D;
+  --color-admin-ink: #F2F3F7;
+  --color-admin-ink-muted: #A6AAB6;
+  --color-admin-ink-faint: #6E7280;
+}
+
+// ============================================================
+// RTL (Arabic) — html[dir="rtl"] is set reactively by AppComponent
+// whenever I18nService.lang() is 'ar'. Most layout already flips for
+// free via CSS logical properties browsers apply automatically for
+// text direction; these rules cover the handful of places this app
+// uses physical left/right that need an explicit mirror, plus the
+// icon/spacing fixes called out in the requirements.
+// ============================================================
+html[dir='rtl'] {
+  text-align: right;
+}
+
+html[dir='rtl'] .admin-shell .sidebar {
+  border-right: none;
+  border-left: 1px solid var(--color-admin-border);
+}
+
+html[dir='rtl'] mat-icon[fontIcon='arrow_back'],
+html[dir='rtl'] mat-icon[fontIcon='arrow_forward'],
+html[dir='rtl'] mat-icon[fontIcon='chevron_left'],
+html[dir='rtl'] mat-icon[fontIcon='chevron_right'],
+html[dir='rtl'] mat-icon[fontIcon='keyboard_arrow_left'],
+html[dir='rtl'] mat-icon[fontIcon='keyboard_arrow_right'],
+html[dir='rtl'] mat-icon[fontIcon='navigate_before'],
+html[dir='rtl'] mat-icon[fontIcon='navigate_next'],
+// mat-icon is more commonly used in this codebase with the icon name as
+// its text content (<mat-icon>arrow_back</mat-icon>) rather than via the
+// fontIcon input — CSS has no selector that can match on text content, so
+// that usage needs an explicit class instead. Add class="rtl-flip" to a
+// directional <mat-icon> (arrows/chevrons only — not symmetric icons like
+// search or delete) where one is used this way.
+html[dir='rtl'] mat-icon.rtl-flip {
+  // Only genuinely directional icons are mirrored — blanket-flipping
+  // every icon would visually break symmetric ones for no reason.
+  transform: scaleX(-1);
+}
+
+html[dir='rtl'] .mat-mdc-form-field-icon-suffix,
+html[dir='rtl'] .mat-mdc-form-field-icon-prefix {
+  // Angular Material's own RTL handling covers input direction already;
+  // this just prevents prefix/suffix icons (e.g. search icon in the
+  // navbar) from visually crowding the wrong edge.
+  transform: scaleX(-1);
 }
 
 html, body {

@@ -47,6 +47,13 @@ export const routes: Routes = [
             (m) => m.OrderManagementComponent,
           ),
       },
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./features/notifications/pages/notification-page/notification-page.component').then(
+            (m) => m.NotificationPageComponent,
+          ),
+      },
     ],
   },
   {
@@ -104,6 +111,14 @@ export const routes: Routes = [
         path: 'profile',
         canActivate: [authGuard],
         loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent),
+      },
+      {
+        path: 'notifications',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/notifications/pages/notification-page/notification-page.component').then(
+            (m) => m.NotificationPageComponent,
+          ),
       },
       {
         path: 'not-found',

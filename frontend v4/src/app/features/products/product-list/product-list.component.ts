@@ -16,8 +16,9 @@ import { CartService } from '../../../core/services/cart.service';
 import { ProductService } from '../../../core/services/product.service';
 import { WishlistService } from '../../../core/services/wishlist.service';
 import { PRODUCT_CATEGORIES, ProductCategory, ProductResponseDTO } from '../../../core/models/product.model';
+import { StarRatingComponent } from '../../../shared/components/star-rating/star-rating.component';
 
-type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'name';
+type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'name' | 'rating';
 
 @Component({
   selector: 'app-product-list',
@@ -25,7 +26,7 @@ type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'name';
   imports: [
     CommonModule, FormsModule, RouterLink,
     MatFormFieldModule, MatInputModule, MatSelectModule, MatChipsModule, MatButtonModule, MatIconModule,
-    LoadingComponent, EmptyStateComponent,
+    LoadingComponent, EmptyStateComponent, StarRatingComponent,
   ],
   template: `
     <div class="toolbar">
@@ -41,6 +42,7 @@ type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'name';
           <mat-option value="price_asc">Price: low to high</mat-option>
           <mat-option value="price_desc">Price: high to low</mat-option>
           <mat-option value="name">Name</mat-option>
+          <mat-option value="rating">Highest Rated</mat-option>
         </mat-select>
       </mat-form-field>
     </div>
@@ -73,6 +75,7 @@ type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'name';
             <div class="body">
               <span class="spec-chip">{{ product.category }}</span>
               <a [routerLink]="['/products', product.productId]" class="name">{{ product.name }}</a>
+              <app-star-rating [average]="product.averageRating" [count]="product.ratingCount" [size]="3.5"></app-star-rating>
               <div class="price-row">
                 <span class="mono price">{{ product.effectivePrice | number: '1.2-2' }} MAD</span>
                 @if (product.oldPrice) {
@@ -158,6 +161,10 @@ export class ProductListComponent implements OnInit {
       case 'price_asc': list.sort((a, b) => a.effectivePrice - b.effectivePrice); break;
       case 'price_desc': list.sort((a, b) => b.effectivePrice - a.effectivePrice); break;
       case 'name': list.sort((a, b) => a.name.localeCompare(b.name)); break;
+      case 'rating':
+        list.sort((a, b) =>
+          (b.averageRating ?? 0) - (a.averageRating ?? 0) || (b.ratingCount ?? 0) - (a.ratingCount ?? 0));
+        break;
       default: list.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
     }
 

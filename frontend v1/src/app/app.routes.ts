@@ -47,13 +47,20 @@ export const routes: Routes = [
             (m) => m.OrderManagementComponent,
           ),
       },
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./features/notifications/pages/notification-page/notification-page.component').then(
+            (m) => m.NotificationPageComponent,
+          ),
+      },
     ],
   },
   {
     path: '',
     loadComponent: () => import('./layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'products' },
+      { path: '', pathMatch: 'full', loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent) },
       {
         path: 'dashboard',
         canActivate: [authGuard],
@@ -104,6 +111,14 @@ export const routes: Routes = [
         path: 'profile',
         canActivate: [authGuard],
         loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent),
+      },
+      {
+        path: 'notifications',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/notifications/pages/notification-page/notification-page.component').then(
+            (m) => m.NotificationPageComponent,
+          ),
       },
       {
         path: 'not-found',

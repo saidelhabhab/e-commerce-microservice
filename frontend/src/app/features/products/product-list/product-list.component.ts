@@ -17,6 +17,7 @@ import { ProductService } from '../../../core/services/product.service';
 import { WishlistService } from '../../../core/services/wishlist.service';
 import { PRODUCT_CATEGORIES, ProductCategory, ProductResponseDTO } from '../../../core/models/product.model';
 import { StarRatingComponent } from '../../../shared/components/star-rating/star-rating.component';
+import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 
 type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'name' | 'rating';
 
@@ -26,13 +27,13 @@ type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'name' | 'rating';
   imports: [
     CommonModule, FormsModule, RouterLink,
     MatFormFieldModule, MatInputModule, MatSelectModule, MatChipsModule, MatButtonModule, MatIconModule,
-    LoadingComponent, EmptyStateComponent, StarRatingComponent,
+    LoadingComponent, EmptyStateComponent, StarRatingComponent, TranslatePipe,
   ],
   template: `
     <div class="toolbar">
       <mat-form-field appearance="outline" class="search">
         <mat-icon matPrefix>search</mat-icon>
-        <input matInput placeholder="Search products…" [(ngModel)]="query" (ngModelChange)="onFilterChange()">
+        <input matInput [placeholder]="'product.searchPlaceholder' | translate" [(ngModel)]="query" (ngModelChange)="onFilterChange()">
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="sort">
@@ -55,9 +56,9 @@ type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'name' | 'rating';
     </mat-chip-listbox>
 
     @if (loading()) {
-      <app-loading label="Loading products…"></app-loading>
+      <app-loading [label]="'common.loading' | translate"></app-loading>
     } @else if (filtered().length === 0) {
-      <app-empty-state icon="inventory_2" title="No products found" description="Try a different search term or category.">
+      <app-empty-state icon="inventory_2" [title]="'product.noneFound' | translate" [description]="'product.noneFoundDesc' | translate">
       </app-empty-state>
     } @else {
       <div class="grid">

@@ -10,11 +10,15 @@ import { LoadingComponent } from '../../shared/components/loading/loading.compon
 import { CartService } from '../../core/services/cart.service';
 import { OrderService } from '../../core/services/order.service';
 import { ProductService } from '../../core/services/product.service';
+import { AddressService } from '../../core/services/address.service';
 import { CartItemDTO } from '../../core/models/cart.model';
 import { ProductResponseDTO } from '../../core/models/product.model';
+import { AddressDTO } from '../../core/models/address.model';
 import { NotificationStore } from '../notifications/store/notification.store';
 import { HttpErrorResponse } from '@angular/common/http';
 import { extractStockErrors } from '../../core/interceptors/error.interceptor';
+import { AddressFormComponent } from '../profile/address-book/address-form.component';
+import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 
 interface EnrichedItem extends CartItemDTO {
   product?: ProductResponseDTO;
@@ -23,17 +27,58 @@ interface EnrichedItem extends CartItemDTO {
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, LoadingComponent, EmptyStateComponent],
+  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, LoadingComponent, EmptyStateComponent, AddressFormComponent, TranslatePipe],
   template: `
-    <h1 class="title">Checkout</h1>
+    <h1 class="title">{{ 'checkout.title' | translate }}</h1>
 
     @if (loading()) {
-      <app-loading label="Preparing your order…"></app-loading>
+      <app-loading [label]="'common.loading' | translate"></app-loading>
     } @else if (items().length === 0) {
-      <app-empty-state icon="shopping_bag" title="Your cart is empty" description="Add items before checking out.">
-        <a mat-flat-button color="primary" routerLink="/products">Browse products</a>
+      <app-empty-state icon="shopping_bag" [title]="'cart.empty' | translate" description="Add items before checking out.">
+        <a mat-flat-button color="primary" routerLink="/products">{{ 'cart.continueShopping' | translate }}</a>
       </app-empty-state>
     } @else {
+      <div class="address-section">
+        <h2 class="section-title">{{ 'checkout.shippingAddress' | translate }}</h2>
+
+        @if (addressesLoading()) {
+          <app-loading [label]="'common.loading' | translate"></app-loading>
+        } @else if (showAddressForm()) {
+          @if (addresses().length === 0) {
+            <p class="hint">{{ 'checkout.noAddressYet' | translate }}</p>
+          }
+          <app-address-form
+            [showCancel]="addresses().length > 0"
+            (saved)="onAddressSaved($event)"
+            (cancelled)="showAddressForm.set(false)">
+          </app-address-form>
+        } @else {
+          <div class="address-options">
+            @for (a of addresses(); track a.id) {
+              <label class="address-option" [class.selected]="selectedAddressId() === a.id">
+                <input
+                  type="radio"
+                  name="shippingAddress"
+                  [checked]="selectedAddressId() === a.id"
+                  (change)="selectedAddressId.set(a.id)">
+                <div class="address-option-body">
+                  <span class="address-option-name">
+                    {{ a.fullName }}
+                    @if (a.isDefault) { <span class="spec-chip spec-chip--success">Default</span> }
+                  </span>
+                  <span class="address-option-lines">
+                    {{ a.addressLine1 }}@if (a.addressLine2) {, {{ a.addressLine2 }}}, {{ a.city }}, {{ a.state }} {{ a.postalCode }}, {{ a.country }}
+                  </span>
+                </div>
+              </label>
+            }
+          </div>
+          <button mat-button type="button" class="add-address-btn" (click)="showAddressForm.set(true)">
+            <mat-icon>add</mat-icon> {{ 'checkout.addAddress' | translate }}
+          </button>
+        }
+      </div>
+
       <div class="layout">
         <div class="lines">
          @for (item of items(); track $index) {
@@ -51,10 +96,13 @@ interface EnrichedItem extends CartItemDTO {
         </div>
 
         <div class="summary">
-          <div class="summary-row total"><span>Total due</span><span class="mono">{{ total() | number: '1.2-2' }} MAD</span></div>
-          <button mat-flat-button color="primary" class="place-btn" [disabled]="placing()" (click)="placeOrder()">
-            @if (placing()) { Placing order… } @else { Place order }
+          <div class="summary-row total"><span>{{ 'checkout.orderTotal' | translate }}</span><span class="mono">{{ total() | number: '1.2-2' }} MAD</span></div>
+          <button mat-flat-button color="primary" class="place-btn" [disabled]="placing() || !canPlaceOrder()" (click)="placeOrder()">
+            @if (placing()) { {{ 'checkout.placingOrder' | translate }} } @else { {{ 'checkout.placeOrder' | translate }} }
           </button>
+          @if (!canPlaceOrder() && !placing()) {
+            <p class="hint address-required-hint">{{ 'checkout.selectAddress' | translate }}</p>
+          }
           <p class="hint">Payment integration is out of scope here — placing the order reserves stock and creates it as CREATED.</p>
         </div>
       </div>
@@ -79,6 +127,24 @@ interface EnrichedItem extends CartItemDTO {
     .summary-row.total { display: flex; justify-content: space-between; font-weight: 700; font-size: 16px; margin-bottom: 16px; }
     .place-btn { width: 100%; }
     .hint { font-size: 12px; color: var(--color-ink-faint); margin-top: 12px; }
+    .address-required-hint { color: #d32f2f; }
+
+    .address-section {
+      background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+      padding: 20px; margin-bottom: 24px;
+    }
+    .section-title { font-family: var(--font-display); font-size: 16px; margin: 0 0 14px; }
+    .address-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .address-option {
+      display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px;
+      border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer;
+    }
+    .address-option.selected { border-color: var(--color-primary); background: var(--color-primary-tint); }
+    .address-option input[type="radio"] { margin-top: 3px; }
+    .address-option-body { display: flex; flex-direction: column; gap: 4px; }
+    .address-option-name { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+    .address-option-lines { font-size: 12.5px; color: var(--color-ink-muted); }
+    .add-address-btn { align-self: flex-start; }
   `],
 })
 export class CheckoutComponent implements OnInit {
@@ -90,12 +156,22 @@ export class CheckoutComponent implements OnInit {
   // single generic toast the shopper has to guess the cause of.
   readonly stockErrors = signal<Record<string, string>>({});
 
+  readonly addressesLoading = signal(true);
+  readonly addresses = signal<AddressDTO[]>([]);
+  readonly selectedAddressId = signal<string | null>(null);
+  // Forced open (with no way to cancel) when the customer has zero saved
+  // addresses — see the requirement: "If no address exists, ask the
+  // customer to create one."
+  readonly showAddressForm = signal(false);
+
   readonly total = computed(() => this.items().reduce((sum, i) => sum + i.price * i.quantity, 0));
+  readonly canPlaceOrder = computed(() => !!this.selectedAddressId());
 
   constructor(
     private cartService: CartService,
     private productService: ProductService,
     private orderService: OrderService,
+    private addressService: AddressService,
     private snackBar: MatSnackBar,
     private router: Router,
     private notificationStore: NotificationStore,
@@ -115,14 +191,47 @@ export class CheckoutComponent implements OnInit {
       },
       error: () => this.loading.set(false),
     });
+
+    this.loadAddresses();
+  }
+
+  private loadAddresses(): void {
+    this.addressesLoading.set(true);
+    this.addressService.list().subscribe({
+      next: (addresses) => {
+        this.addresses.set(addresses);
+
+        if (addresses.length === 0) {
+          // Nothing saved yet — the only way forward is to add one.
+          this.showAddressForm.set(true);
+        } else {
+          const preselected = addresses.find((a) => a.isDefault) ?? addresses[0];
+          this.selectedAddressId.set(preselected.id);
+          this.showAddressForm.set(false);
+        }
+
+        this.addressesLoading.set(false);
+      },
+      error: () => this.addressesLoading.set(false),
+    });
+  }
+
+  onAddressSaved(address: AddressDTO): void {
+    this.addresses.update((current) => [address, ...current.filter((a) => a.id !== address.id)]);
+    this.selectedAddressId.set(address.id);
+    this.showAddressForm.set(false);
   }
 
   placeOrder(): void {
+    const addressId = this.selectedAddressId();
+    if (!addressId) return;
+
     this.placing.set(true);
     this.stockErrors.set({});
 
     this.orderService.create({
       items: this.items().map((i) => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity })),
+      addressId,
     }).subscribe({
       next: (res) => {
         this.snackBar.open('Order placed!', 'Dismiss', { duration: 3000 });

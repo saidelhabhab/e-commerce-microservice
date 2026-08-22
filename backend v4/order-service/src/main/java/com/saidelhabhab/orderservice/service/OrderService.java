@@ -2,19 +2,24 @@ package com.saidelhabhab.orderservice.service;
 
 import com.saidelhabhab.commonevents.EventType;
 import com.saidelhabhab.commonevents.NotificationEvent;
+import com.saidelhabhab.orderservice.client.AddressClient;
 import com.saidelhabhab.orderservice.client.InventoryClient;
 import com.saidelhabhab.orderservice.client.ProductClient;
+import com.saidelhabhab.orderservice.dto.AddressDTO;
 import com.saidelhabhab.orderservice.dto.OrderItemDTO;
 import com.saidelhabhab.orderservice.dto.OrderRequestDTO;
 import com.saidelhabhab.orderservice.dto.OrderResponseDTO;
 import com.saidelhabhab.orderservice.dto.ProductDTO;
+import com.saidelhabhab.orderservice.dto.StockItemDTO;
 import com.saidelhabhab.orderservice.entity.Order;
 import com.saidelhabhab.orderservice.entity.OrderItem;
 import com.saidelhabhab.orderservice.enums.DeliveryStatus;
 import com.saidelhabhab.orderservice.enums.OrderStatus;
+import com.saidelhabhab.orderservice.exception.ProductUnavailableException;
 import com.saidelhabhab.orderservice.kafka.OrderEventPublisher;
 import com.saidelhabhab.orderservice.mapper.OrderMapper;
 import com.saidelhabhab.orderservice.repository.OrderRepository;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -40,6 +45,7 @@ public class OrderService {
     private final OrderRepository repository;
     private final ProductClient productClient;
     private final InventoryClient inventoryClient;
+    private final AddressClient addressClient;
     private final OrderMapper mapper;
     private final OrderEventPublisher publisher;
 
@@ -53,54 +59,72 @@ public class OrderService {
         Order order = new Order();
         order.setCustomerId(customerId);
 
+        // ---- Step 0: resolve + snapshot the shipping address first. ----
+        // Fails fast, before any product/inventory calls, so a bad address
+        // never leaves stock reserved. Mirrors how item price/name are
+        // fetched authoritatively from product-service rather than trusted
+        // from the client — the address is fetched from user-service and
+        // scoped to this customerId, so one customer can never snapshot
+        // another customer's saved address by guessing its id.
+        if (dto.getAddressId() != null) {
+            applyShippingAddress(order, customerId, dto.getAddressId());
+        }
+
+        // ---- Step 1: resolve product + price for every line first. ----
+        // No inventory is touched yet — this only reads product-service.
         List<OrderItem> items = new ArrayList<>();
+        List<StockItemDTO> stockRequest = new ArrayList<>();
 
-        try {
+        for (OrderItemDTO i : dto.getItems()) {
 
-            for (OrderItemDTO i : dto.getItems()) {
+            ProductDTO product = productClient.getProductById(i.getProductId());
 
-                ProductDTO product = productClient.getProductById(i.getProductId());
-
-                if (product == null) {
-                    throw new RuntimeException("product not found");
-                }
-
-                BigDecimal price;
-
-                if (!product.isHasVariants()) {
-                    i.setVariantId(null);
-                    price = product.getPrice();
-                } else {
-                    if (i.getVariantId() == null) {
-                        throw new RuntimeException("variant required");
-                    }
-
-                    price = product.getVariants()
-                            .stream()
-                            .filter(v -> Objects.equals(v.getId(), i.getVariantId()))
-                            .findFirst()
-                            .orElseThrow(() -> new RuntimeException("variant not found"))
-                            .getPrice();
-                }
-
-                // 🔥 RESERVE STOCK FIRST
-                inventoryClient.reserveStock(
-                        i.getProductId(),
-                        i.getVariantId(),
-                        i.getQuantity()
-                );
-
-                OrderItem item = new OrderItem();
-                item.setProductId(i.getProductId());
-                item.setVariantId(i.getVariantId());
-                item.setQuantity(i.getQuantity());
-                item.setPrice(price);
-                item.setTotal(price.multiply(BigDecimal.valueOf(i.getQuantity())));
-                item.setOrder(order);
-
-                items.add(item);
+            if (product == null) {
+                throw new ProductUnavailableException(i.getProductId());
             }
 
+            BigDecimal price;
+
+            if (!product.isHasVariants()) {
+                i.setVariantId(null);
+                price = product.getPrice();
+            } else {
+                if (i.getVariantId() == null) {
+                    throw new RuntimeException("variant required");
+                }
+
+                price = product.getVariants()
+                        .stream()
+                        .filter(v -> Objects.equals(v.getId(), i.getVariantId()))
+                        .findFirst()
+                        .orElseThrow(() -> new RuntimeException("variant not found"))
+                        .getPrice();
+            }
+
+            OrderItem item = new OrderItem();
+            item.setProductId(i.getProductId());
+            item.setVariantId(i.getVariantId());
+            item.setQuantity(i.getQuantity());
+            item.setPrice(price);
+            item.setTotal(price.multiply(BigDecimal.valueOf(i.getQuantity())));
+            item.setProductName(product.getName());
+            item.setOrder(order);
+
+            items.add(item);
+            stockRequest.add(new StockItemDTO(i.getProductId(), i.getVariantId(), i.getQuantity(), product.getName()));
+        }
+
+        // ---- Step 2: reserve the WHOLE order atomically, in one call. ----
+        // inventory-service checks every line before touching anything — if
+        // any line is short, this throws InsufficientStockException and
+        // NOTHING has been reserved, so there is nothing to compensate for
+        // here. This replaces the old per-item loop that reserved lines one
+        // at a time and, on failure partway through, "rolled back" by
+        // releasing every line in the request — including ones that were
+        // never actually reserved, which is what inflated inventory.
+        inventoryClient.reserveBatch(stockRequest);
+
+        try {
             order.setItems(items);
 
             order.setTotalAmount(
@@ -143,16 +167,17 @@ public class OrderService {
 
         } catch (Exception e) {
 
-            // 🔥 ROLLBACK STOCK if anything fails
-            dto.getItems().forEach(i -> {
-                try {
-                    inventoryClient.releaseStock(
-                            i.getProductId(),
-                            i.getVariantId(),
-                            i.getQuantity()
-                    );
-                } catch (Exception ignored) {}
-            });
+            // Reservation DID succeed at this point (Step 2 above), so if
+            // anything after it fails (e.g. the order couldn't be
+            // persisted), that reservation must be released — for exactly
+            // the lines we actually reserved, no more and no less.
+            try {
+                inventoryClient.releaseBatch(stockRequest);
+            } catch (Exception releaseEx) {
+                log.error("Order creation failed AND compensating stock release also failed for customer {} — " +
+                        "stock for {} may be stuck reserved and needs manual reconciliation.",
+                        customerId, stockRequest, releaseEx);
+            }
 
             throw new RuntimeException("Order creation failed: " + e.getMessage());
         }
@@ -164,13 +189,7 @@ public class OrderService {
         Order order = repository.findByOrderId(orderId)
                 .orElseThrow(() -> new RuntimeException("order not found"));
 
-        order.getItems().forEach(i ->
-                inventoryClient.confirmStock(
-                        i.getProductId(),
-                        i.getVariantId(),
-                        i.getQuantity()
-                )
-        );
+        inventoryClient.confirmBatch(toStockItems(order));
 
         order.setStatus(OrderStatus.PAID);
 
@@ -206,13 +225,7 @@ public class OrderService {
             return;
         }
 
-        order.getItems().forEach(i ->
-                inventoryClient.releaseStock(
-                        i.getProductId(),
-                        i.getVariantId(),
-                        i.getQuantity()
-                )
-        );
+        inventoryClient.releaseBatch(toStockItems(order));
 
         order.setStatus(OrderStatus.CANCELLED);
 
@@ -337,10 +350,35 @@ public class OrderService {
         );
     }
 
+    private void applyShippingAddress(Order order, UUID customerId, UUID addressId) {
+
+        AddressDTO address;
+        try {
+            address = addressClient.getAddress(customerId, addressId);
+        } catch (FeignException.NotFound e) {
+            throw new RuntimeException("Selected shipping address was not found");
+        }
+
+        order.setShippingFullName(address.getFullName());
+        order.setShippingPhone(address.getPhone());
+        order.setShippingAddressLine1(address.getAddressLine1());
+        order.setShippingAddressLine2(address.getAddressLine2());
+        order.setShippingCity(address.getCity());
+        order.setShippingState(address.getState());
+        order.setShippingPostalCode(address.getPostalCode());
+        order.setShippingCountry(address.getCountry());
+    }
+
     private void requireStatus(Order order, OrderStatus expected, String message) {
         if (order.getStatus() != expected) {
             throw new RuntimeException(message);
         }
+    }
+
+    private List<StockItemDTO> toStockItems(Order order) {
+        return order.getItems().stream()
+                .map(i -> new StockItemDTO(i.getProductId(), i.getVariantId(), i.getQuantity(), i.getProductName()))
+                .toList();
     }
 
     // ================= ADMIN DASHBOARD =================

@@ -12,19 +12,22 @@ import com.saidelhabhab.productservice.enums.ProductVisibility;
 import com.saidelhabhab.productservice.exception.ProductNotFoundException;
 import com.saidelhabhab.productservice.mapper.ProductMapper;
 import com.saidelhabhab.productservice.repository.ProductRepository;
+import com.saidelhabhab.productservice.util.ProductDescriptionSanitizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang.StringUtils;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import java.util.UUID;
 
-@CacheEvict(value = "products", allEntries = true)
 @Transactional
 @Service
 @RequiredArgsConstructor
@@ -36,9 +39,11 @@ public class ProductService {
     private final InventoryClient inventoryClient;
     private final ProductImageService imageService;
     private final ReviewService reviewService;
+    private final ProductDescriptionSanitizer descriptionSanitizer;
 
 
     @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public ProductResponseDTO create(ProductRequestDTO dto) {
 
         if (dto.getBarcode() != null &&
@@ -47,10 +52,63 @@ public class ProductService {
             throw new RuntimeException("Barcode already exists");
         }
 
+        // Sanitize first — mapper.toEntity() below copies this value
+        // straight onto the entity, and the meta-description derivation
+        // further down reads it too, so both must only ever see HTML
+        // that's already been through the allowlist.
+        dto.setDescription(descriptionSanitizer.sanitize(dto.getDescription()));
+
         Product product = mapper.toEntity(dto);
 
         product.setProductId(UUID.randomUUID());
+
+        // Barcode
+        if (StringUtils.isBlank(dto.getBarcode())) {
+
+            String barcode;
+
+            do {
+                barcode = generateBarcode();
+            } while (repository.existsByBarcode(barcode));
+
+            product.setBarcode(barcode);
+
+        } else {
+
+            if (repository.existsByBarcode(dto.getBarcode())) {
+                throw new RuntimeException("Barcode already exists");
+            }
+
+            product.setBarcode(dto.getBarcode());
+        }
+
+        // Slug
         product.setSlug(generateSlug(dto.getName()));
+
+        // Meta Title
+                if (StringUtils.isBlank(dto.getMetaTitle())) {
+                    product.setMetaTitle(dto.getName());
+                } else {
+                    product.setMetaTitle(dto.getMetaTitle());
+                }
+
+        // Meta Description
+                if (StringUtils.isBlank(dto.getMetaDescription())) {
+                    // Description is now rich HTML, not plain text — a naive
+                    // substring() here would previously have produced a
+                    // <meta name="description"> full of (possibly truncated,
+                    // unclosed) markup. Strip tags down to plain text first.
+                    String plainText = descriptionSanitizer.toPlainText(dto.getDescription());
+                    if (StringUtils.isNotBlank(plainText)) {
+                        product.setMetaDescription(
+                                plainText.length() > 160
+                                        ? plainText.substring(0, 160)
+                                        : plainText
+                        );
+                    }
+                } else {
+                    product.setMetaDescription(dto.getMetaDescription());
+                }
 
         if (dto.getStatus() != null) {
             product.setStatus(dto.getStatus());
@@ -149,6 +207,18 @@ public class ProductService {
         }
     }
 
+    private String generateBarcode() {
+
+        String barcode;
+
+        do {
+            barcode = String.format("%013d",
+                    ThreadLocalRandom.current().nextLong(1000000000000L, 9999999999999L));
+        } while (repository.existsByBarcode(barcode));
+
+        return barcode;
+    }
+
     // GET ALL
     @Transactional(readOnly = true)
     @Cacheable(value = "products")
@@ -168,7 +238,10 @@ public class ProductService {
 
     // UPDATE
     @Transactional
-    @CacheEvict(value = "product", key = "#productId")
+    @Caching(evict = {
+            @CacheEvict(value = "product", key = "#productId"),
+            @CacheEvict(value = "products", allEntries = true),
+    })
     public ProductResponseDTO update(UUID productId, ProductRequestDTO dto) {
 
         Product product = findOrThrow(productId);
@@ -179,19 +252,29 @@ public class ProductService {
         String oldName = product.getName();
         String oldBarcode = product.getBarcode();
 
-        // =========================
-        // BARCODE VALIDATION (before overwrite)
-        // =========================
-        if (dto.getBarcode() != null
-                && !Objects.equals(oldBarcode, dto.getBarcode())
-                && repository.existsByBarcode(dto.getBarcode())) {
 
-            throw new RuntimeException("Barcode already exists");
+        // =========================
+        // BARCODE HANDLING
+        // =========================
+        if (StringUtils.isBlank(dto.getBarcode())) {
+
+            // Frontend left barcode empty → keep the current one
+            dto.setBarcode(oldBarcode);
+
+        } else {
+
+            // User entered a new barcode
+            if (!Objects.equals(oldBarcode, dto.getBarcode())
+                    && repository.existsByBarcode(dto.getBarcode())) {
+
+                throw new RuntimeException("Barcode already exists");
+            }
         }
 
         // =========================
         // MAP BASIC FIELDS
         // =========================
+        dto.setDescription(descriptionSanitizer.sanitize(dto.getDescription()));
         mapper.update(dto, product);
 
         if (dto.getStatus() != null) {
@@ -306,7 +389,10 @@ public class ProductService {
     }
 
     // DELETE
-    @CacheEvict(value = "product", key = "#productId")
+    @Caching(evict = {
+            @CacheEvict(value = "product", key = "#productId"),
+            @CacheEvict(value = "products", allEntries = true),
+    })
     @Transactional
     public void delete(UUID productId) {
         Product product = findOrThrow(productId);
@@ -317,7 +403,10 @@ public class ProductService {
     // STATUS / VISIBILITY
     // =========================
 
-    @CacheEvict(value = "product", key = "#productId")
+    @Caching(evict = {
+            @CacheEvict(value = "product", key = "#productId"),
+            @CacheEvict(value = "products", allEntries = true),
+    })
     @Transactional
     public ProductResponseDTO updateStatus(UUID productId, ProductStatus status) {
         Product product = findOrThrow(productId);
@@ -325,7 +414,10 @@ public class ProductService {
         return mapper.toDto(repository.save(product));
     }
 
-    @CacheEvict(value = "product", key = "#productId")
+    @Caching(evict = {
+            @CacheEvict(value = "product", key = "#productId"),
+            @CacheEvict(value = "products", allEntries = true),
+    })
     @Transactional
     public ProductResponseDTO updateVisibility(UUID productId, ProductVisibility visibility) {
         Product product = findOrThrow(productId);

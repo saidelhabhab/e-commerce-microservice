@@ -14,7 +14,7 @@ import { MatIconModule } from '@angular/material/icon';
     </div>
   `,
   styles: [`
-    h3 { font-family: var(--font-display); margin: 0 0 4px; color: var(--color-ink); }
+    h3 { font-family: var(--font-display); margin: 0 0 4px; color: var(--color-admin-ink, var(--color-ink)); }
     p { margin: 0 0 16px; max-width: 360px; }
   `],
 })

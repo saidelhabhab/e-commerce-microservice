@@ -12,84 +12,85 @@ import { ProductResponseDTO } from '../../../core/models/product.model';
 import { DashboardSummary } from '../../../core/models/order.model';
 import { InventoryResponseDTO } from '../../../core/models/misc.model';
 import { NotificationStore } from '../../notifications/store/notification.store';
+import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatIconModule, MiniChartComponent, LoadingComponent, EmptyStateComponent],
+  imports: [CommonModule, RouterLink, MatIconModule, MiniChartComponent, LoadingComponent, EmptyStateComponent, TranslatePipe],
   template: `
     <div class="header">
-      <h1 class="title">Overview</h1>
-      <p class="subtitle">Last 14 days</p>
+      <h1 class="title">{{ 'admin.dashboard.title' | translate }}</h1>
+      <p class="subtitle">{{ 'admin.dashboard.last14Days' | translate }}</p>
     </div>
 
     @if (loading()) {
-      <app-loading label="Crunching the numbers…"></app-loading>
+      <app-loading [label]="'admin.dashboard.crunching' | translate"></app-loading>
     } @else {
       <div class="stat-grid">
         <div class="stat-card">
           <mat-icon>today</mat-icon>
           <span class="value">{{ summary()?.todayOrders ?? 0 }}</span>
-          <span class="label">Today's orders</span>
+          <span class="label">{{ 'admin.dashboard.todayOrders' | translate }}</span>
         </div>
         <div class="stat-card accent">
           <mat-icon>payments</mat-icon>
           <span class="value mono">{{ summary()?.todayRevenue ?? 0 | number: '1.2-2' }}</span>
-          <span class="label">Today's revenue (MAD)</span>
+          <span class="label">{{ 'admin.dashboard.todayRevenue' | translate }}</span>
         </div>
         <div class="stat-card">
           <mat-icon>receipt_long</mat-icon>
           <span class="value">{{ summary()?.totalOrders ?? 0 }}</span>
-          <span class="label">Total orders</span>
+          <span class="label">{{ 'admin.dashboard.totalOrders' | translate }}</span>
         </div>
         <div class="stat-card accent">
           <mat-icon>account_balance_wallet</mat-icon>
           <span class="value mono">{{ summary()?.totalRevenue ?? 0 | number: '1.2-2' }}</span>
-          <span class="label">Total revenue (MAD)</span>
+          <span class="label">{{ 'admin.dashboard.totalRevenue' | translate }}</span>
         </div>
         <div class="stat-card">
           <mat-icon>inventory_2</mat-icon>
           <span class="value">{{ productCount() }}</span>
-          <span class="label">Products</span>
+          <span class="label">{{ 'admin.dashboard.productsCount' | translate }}</span>
         </div>
         <div class="stat-card" [class.warn]="lowStock().length > 0">
           <mat-icon>warning_amber</mat-icon>
           <span class="value">{{ lowStock().length }}</span>
-          <span class="label">Low stock alerts</span>
+          <span class="label">{{ 'admin.dashboard.lowStockAlerts' | translate }}</span>
         </div>
         <div class="stat-card" [class.warn]="notificationStore.unreadCount() > 0" routerLink="/admin/notifications" style="cursor: pointer;">
           <mat-icon>notifications</mat-icon>
           <span class="value">{{ notificationStore.unreadCount() }}</span>
-          <span class="label">Unread notifications</span>
+          <span class="label">{{ 'admin.dashboard.unreadNotifications' | translate }}</span>
         </div>
         <div class="stat-card">
           <mat-icon>star</mat-icon>
           <span class="value">{{ platformAverageRating() | number: '1.1-1' }}</span>
-          <span class="label">Average rating</span>
+          <span class="label">{{ 'admin.dashboard.avgRating' | translate }}</span>
         </div>
         <div class="stat-card">
           <mat-icon>rate_review</mat-icon>
           <span class="value">{{ totalReviews() }}</span>
-          <span class="label">Total reviews</span>
+          <span class="label">{{ 'admin.dashboard.totalReviews' | translate }}</span>
         </div>
       </div>
 
       <div class="panels">
         <div class="panel">
-          <h2>Revenue</h2>
+          <h2>{{ 'admin.dashboard.revenueChart' | translate }}</h2>
           <app-mini-chart [points]="revenuePoints()"></app-mini-chart>
         </div>
         <div class="panel">
-          <h2>Orders</h2>
+          <h2>{{ 'admin.dashboard.ordersChart' | translate }}</h2>
           <app-mini-chart [points]="orderPoints()"></app-mini-chart>
         </div>
       </div>
 
       <div class="panels">
         <div class="panel">
-          <h2>Best sellers</h2>
+          <h2>{{ 'admin.dashboard.bestSellers' | translate }}</h2>
           @if (!summary()?.topProducts?.length) {
-            <app-empty-state icon="star_border" title="No sales yet" description="Best sellers will show up once orders come in."></app-empty-state>
+            <app-empty-state icon="star_border" [title]="'admin.dashboard.noSales' | translate" [description]="'admin.dashboard.noSalesDesc' | translate"></app-empty-state>
           } @else {
             <div class="list">
               @for (p of summary()!.topProducts; track p.productId) {
@@ -104,9 +105,9 @@ import { NotificationStore } from '../../notifications/store/notification.store'
         </div>
 
         <div class="panel">
-          <h2>Low stock alerts</h2>
+          <h2>{{ 'admin.dashboard.lowStockAlerts' | translate }}</h2>
           @if (lowStock().length === 0) {
-            <app-empty-state icon="check_circle" title="All stocked up" description="No products are running low."></app-empty-state>
+            <app-empty-state icon="check_circle" [title]="'admin.dashboard.allStocked' | translate" [description]="'admin.dashboard.allStockedDesc' | translate"></app-empty-state>
           } @else {
             <div class="list">
               @for (row of lowStock(); track row.id) {
@@ -123,9 +124,9 @@ import { NotificationStore } from '../../notifications/store/notification.store'
 
       <div class="panels">
         <div class="panel">
-          <h2>Most reviewed products</h2>
+          <h2>{{ 'admin.dashboard.mostReviewed' | translate }}</h2>
           @if (mostReviewed().length === 0) {
-            <app-empty-state icon="rate_review" title="No reviews yet" description="Reviewed products will show up here."></app-empty-state>
+            <app-empty-state icon="rate_review" [title]="'admin.dashboard.noReviews' | translate" [description]="'admin.dashboard.noReviewsDesc' | translate"></app-empty-state>
           } @else {
             <div class="list">
               @for (p of mostReviewed(); track p.productId) {
@@ -140,9 +141,9 @@ import { NotificationStore } from '../../notifications/store/notification.store'
         </div>
 
         <div class="panel">
-          <h2>Lowest rated products</h2>
+          <h2>{{ 'admin.dashboard.lowestRated' | translate }}</h2>
           @if (lowestRated().length === 0) {
-            <app-empty-state icon="sentiment_satisfied" title="Nothing to flag" description="No reviewed products are rated low right now."></app-empty-state>
+            <app-empty-state icon="sentiment_satisfied" [title]="'admin.dashboard.nothingToFlag' | translate" [description]="'admin.dashboard.nothingToFlagDesc' | translate"></app-empty-state>
           } @else {
             <div class="list">
               @for (p of lowestRated(); track p.productId) {
@@ -159,11 +160,11 @@ import { NotificationStore } from '../../notifications/store/notification.store'
 
       <div class="panel">
         <div class="panel-header">
-          <h2>Latest orders</h2>
-          <a routerLink="/admin/orders">View all →</a>
+          <h2>{{ 'admin.dashboard.latestOrders' | translate }}</h2>
+          <a routerLink="/admin/orders">{{ 'common.viewAll' | translate }} →</a>
         </div>
         @if (!summary()?.recentOrders?.length) {
-          <app-empty-state icon="receipt_long" title="No orders yet" description="Recent orders will appear here."></app-empty-state>
+          <app-empty-state icon="receipt_long" [title]="'orders.empty' | translate" [description]="'admin.dashboard.noOrdersDesc' | translate"></app-empty-state>
         } @else {
           <div class="list">
             @for (o of summary()!.recentOrders; track o.orderId) {
@@ -180,8 +181,8 @@ import { NotificationStore } from '../../notifications/store/notification.store'
   `,
   styles: [`
     .header { margin-bottom: 24px; }
-    .title { font-family: var(--font-display); font-size: 24px; color: #fff; margin: 0; }
-    .subtitle { color: #8B8F9B; font-size: 13px; margin: 2px 0 0; }
+    .title { font-family: var(--font-display); font-size: 24px; color: var(--color-admin-ink); margin: 0; }
+    .subtitle { color: var(--color-admin-ink-faint); font-size: 13px; margin: 2px 0 0; }
 
     .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px; }
     .stat-card {
@@ -192,8 +193,8 @@ import { NotificationStore } from '../../notifications/store/notification.store'
     .stat-card.accent mat-icon { color: var(--color-accent); }
     .stat-card.warn { border-color: var(--color-danger); }
     .stat-card.warn mat-icon { color: var(--color-danger); }
-    .value { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: #fff; }
-    .label { color: #9297A6; font-size: 12px; }
+    .value { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--color-admin-ink); }
+    .label { color: var(--color-admin-ink-muted); font-size: 12px; }
 
     .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
     @media (max-width: 900px) { .panels { grid-template-columns: 1fr; } }
@@ -202,7 +203,7 @@ import { NotificationStore } from '../../notifications/store/notification.store'
       background: var(--color-admin-surface); border: 1px solid var(--color-admin-border); border-radius: var(--radius-lg);
       padding: 20px; margin-bottom: 16px;
     }
-    .panel h2 { font-family: var(--font-display); font-size: 15px; color: #fff; margin: 0 0 14px; }
+    .panel h2 { font-family: var(--font-display); font-size: 15px; color: var(--color-admin-ink); margin: 0 0 14px; }
     .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .panel-header h2 { margin: 0; }
     .panel-header a { color: var(--color-primary); font-size: 13px; text-decoration: none; font-weight: 600; }
@@ -210,7 +211,7 @@ import { NotificationStore } from '../../notifications/store/notification.store'
     .list { display: flex; flex-direction: column; gap: 8px; }
     .row {
       display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--color-admin-bg);
-      border-radius: var(--radius-sm); color: #E4E7EC; font-size: 13px;
+      border-radius: var(--radius-sm); color: var(--color-admin-ink); font-size: 13px;
     }
     .row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   `],

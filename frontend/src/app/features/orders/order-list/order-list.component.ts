@@ -7,19 +7,20 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { LoadingComponent } from '../../../shared/components/loading/loading.component';
 import { OrderService } from '../../../core/services/order.service';
 import { OrderResponseDTO } from '../../../core/models/order.model';
+import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-order-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, LoadingComponent, EmptyStateComponent],
+  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, LoadingComponent, EmptyStateComponent, TranslatePipe],
   template: `
-    <h1 class="title">Your orders</h1>
+    <h1 class="title">{{ 'orders.title' | translate }}</h1>
 
     @if (loading()) {
-      <app-loading label="Loading orders…"></app-loading>
+      <app-loading [label]="'common.loading' | translate"></app-loading>
     } @else if (orders().length === 0) {
-      <app-empty-state icon="receipt_long" title="No orders yet" description="Once you place an order, it'll show up here.">
-        <a mat-flat-button color="primary" routerLink="/products">Browse products</a>
+      <app-empty-state icon="receipt_long" [title]="'orders.empty' | translate" [description]="'orders.emptyDesc' | translate">
+        <a mat-flat-button color="primary" routerLink="/products">{{ 'cart.continueShopping' | translate }}</a>
       </app-empty-state>
     } @else {
       <div class="list">
